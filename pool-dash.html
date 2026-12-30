@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pool Dash</title>
+<meta name="claude:search" content="A retro top-down pixel swimming game for phones and browsers. Drag to steer a swimmer past donut floaties and lap swimmers, grab goggles to dive under them, and reach the far wall.">
+<style>
+:root{--deck:#e9d9b4;--ink:#12324a;box-sizing:border-box;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--deck:#14283a;--ink:#f3ead2;color-scheme:dark}}
+:root[data-theme="dark"]{--deck:#14283a;--ink:#f3ead2;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--deck);color:var(--ink);font:14px "Press Start 2P",monospace;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user-select:none;display:block}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body>
+<canvas id="c" width="180" height="320" aria-label="Pool Dash game. Drag or use arrow keys to swim."></canvas>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+const keys={},LV=[{n:'Lap hour',len:1500,gap:80,lap:.45,back:0},{n:'Free swim',len:2000,gap:70,lap:.3,back:.3},{n:'Birthday party',len:2400,gap:56,lap:.25,back:.4}];
+let LEN=1500,lv=0,gogs=0,fx=[],ac=null,mute=false;
+function beep(f,d=.1,type='square',to=f){if(!ac||mute)return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+d);v.gain.setValueAtTime(.06,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v);v.connect(ac.destination);o.start(n);o.stop(n+d)}
+function splash(x,y,n){while(n--)fx.push({x,y,vx:Math.random()*60-30,vy:Math.random()*60-30,life:.5})}
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function start(n){lv=n;LEN=LV[n].len;reset()}
+let state='title',p,obs,items,dist,nextRow,nextGog,time,drag=null,t=0;
+
+function fit(){const s=Math.min(innerWidth/180,(document.body.clientHeight)/320);c.style.width=180*s+'px';c.style.height=320*s+'px'}
+addEventListener('resize',fit);fit();
+
+function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0};obs=[];items=[];dist=0;time=0;nextRow=100;nextGog=300;gogs=0;fx=[];p.deep=false;state='play'}
+
+function spawn(){
+  while(dist+340>nextRow && nextRow<LEN-100){
+    const y=250-(nextRow-dist)-60;
+    const L=LV[lv],r=Math.random(),lap=r<L.lap;
+    if(Math.random()<.35)obs.push({toy:true,x:28+Math.random()*124,y:y-L.gap/2,w:8,h:8});
+    obs.push(r>1-L.back?{back:true,x:30+Math.random()*120,y,w:12,h:22,vx:Math.random()<.5?-24:24}:lap?{lap:true,x:[36,72,108,144][Math.random()*4|0],y,w:10,h:24}
+               :{x:28+Math.random()*124,y,w:20,h:20,col:Math.random()<.5?'#ff6fa8':'#ffb02e'});
+    nextRow+=L.gap;
+  }
+  if(dist+340>nextGog && nextGog<LEN-200){
+    items.push({x:30+Math.random()*120,y:250-(nextGog-dist)-95,snork:gogs++%2===1});
+    nextGog+=420;
+  }
+}
+
+function update(dt){
+  t+=dt;
+  for(const f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.life-=dt}fx=fx.filter(f=>f.life>0);
+  if(state!=='play')return;
+  time+=dt;
+  let dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+  p.x+=dx*80*dt;p.y+=dy*70*dt;
+  p.x=Math.max(18,Math.min(162,p.x));p.y=Math.max(120,Math.min(290,p.y));
+  const speed=35+(250-p.y)*.15;
+  dist+=speed*dt;
+  p.hurt=Math.max(0,p.hurt-dt);p.dive=Math.max(0,p.dive-dt);
+  spawn();
+  for(const o of obs){
+    o.y+=(speed+(o.lap?28:0))*dt;
+    if(o.back){o.x+=o.vx*dt;if(o.x<20||o.x>160){o.vx*=-1;o.x=Math.max(20,Math.min(160,o.x))}}
+    const safe=o.toy?!(p.dive&&p.deep):p.dive&&(p.deep||!o.lap);
+    const hit=Math.abs(o.x-p.x)<(o.w+8)/2 && Math.abs(o.y-p.y)<(o.h+14)/2;
+    if(hit && !safe && !p.hurt){splash(p.x,p.y,14);beep(180,.25,'sawtooth',60);p.hp--;p.hurt=1.5;p.y=Math.min(290,p.y+20);if(!p.hp){state='lost';beep(300,.6,'triangle',70)}}
+  }
+  for(const i of items){
+    i.y+=speed*dt;
+    if(Math.abs(i.x-p.x)<11&&Math.abs(i.y-p.y)<13){p.dive=5;p.deep=i.snork;i.got=true;splash(p.x,p.y,10);beep(400,.2,'square',i.snork?1400:900)}
+  }
+  // surfacing under something gives a short grace period
+  if(p.dive>0&&p.dive<=dt*2)p.hurt=1;
+  obs=obs.filter(o=>o.y<350);items=items.filter(i=>!i.got&&i.y<340);
+  if(state==='play'&&dist>=LEN){state='won';beep(500,.5,'square',1500)}
+  if(Math.random()<dt*8)fx.push({x:p.x,y:p.y+14,vx:Math.random()*10-5,vy:25,life:.4});
+}
+
+const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x|0,y|0,w,h)};
+function text(s,y,size=8,col='#fff'){g.font=size+'px "Press Start 2P",monospace';g.textAlign='center';g.fillStyle='#12324a';g.fillText(s,91,y+1);g.fillStyle=col;g.fillText(s,90,y)}
+
+function swimmer(x,y,cap,down,under){
+  const k=Math.sin(t*10)>0?1:0,d=down?-1:1;
+  g.globalAlpha=under?.45:1;
+  R(x-8,y-(k?10:2)*d,3,7,'#f2b58a');R(x+5,y-(k?2:10)*d,3,7,'#f2b58a');
+  R(x-5,y-4,10,9,'#f2b58a');R(x-3,y+(down?-9:4),6,6,'#2453a6');
+  R(x-4,y-(down?-3:10),8,7,cap);
+  R(x-4,y+12*d,2,3,k?'#fff':'#9fe3ee');R(x+2,y+12*d,2,3,k?'#9fe3ee':'#fff');
+  g.globalAlpha=1;
+}
+
+function floaty(o){
+  const x=o.x,y=o.y+(Math.sin(t*3+o.x)>0?1:0);
+  R(x-6,y-10,12,20,o.col);R(x-10,y-6,20,12,o.col);R(x-8,y-8,16,16,o.col);
+  R(x-4,y-4,8,8,'#2bb6cf');R(x-3,y-3,6,6,'#f2b58a');R(x-3,y-5,6,3,'#5a3420');
+  R(x-6,y-7,2,2,'#fff');R(x+4,y+4,2,2,'#fff');
+}
+
+function draw(){
+  R(0,0,180,320,'#2bb6cf');
+  const s=dist%16;
+  for(let y=-16;y<320;y+=16)for(let x=12;x<168;x+=26)R(x+((y/16&1)*11),y+s+(Math.sin(t*2+x)>0?1:0),8,1,'#6fd6e4');
+  for(const x of [0,170]){R(x,0,10,320,'#e9d9b4');for(let y=-16;y<320;y+=16)R(x,y+s,10,1,'#b9a57c')}
+  if(state!=='title'){
+    const wall=250-(LEN-dist)-12;
+    if(wall>-20){R(10,wall-14,160,14,'#e9d9b4');for(let x=10;x<170;x+=10)R(x,wall,10,5,(x/10&1)?'#12324a':'#fff')}
+    for(const o of obs)if(o.toy){R(o.x-4,o.y-1,8,3,'#1c7f9c');R(o.x-1,o.y-4,3,8,'#1c7f9c')}
+    for(const i of items){if(i.snork){R(i.x+9,i.y-9,3,13,'#ff6fa8');R(i.x+9,i.y-11,5,3,'#ff6fa8')}R(i.x-8,i.y-4,16,8,'#12324a');R(i.x-6,i.y-2,5,4,'#ffe14d');R(i.x+1,i.y-2,5,4,'#ffe14d')}
+    const under=p.dive>0;
+    const show=!(p.hurt&&(t*10&1));
+    if(under&&show)swimmer(p.x,p.y,'#ffe14d',false,true);
+    for(const o of obs){if(o.lap)swimmer(o.x,o.y,'#8a4fd0',true);else if(o.back)swimmer(o.x,o.y,'#35b56a',false);else if(!o.toy)floaty(o)}
+    for(const f of fx)R(f.x,f.y,2,2,'#e8fbff');
+    if(!under&&show)swimmer(p.x,p.y,'#e8453c');
+    for(let i=0;i<p.hp;i++)R(14+i*10,8,7,7,'#e8453c');
+    R(100,9,66,5,'#12324a');R(101,10,64*Math.min(1,dist/LEN),3,'#ffe14d');
+    if(under&&(p.dive>1.5||(t*8&1)))text((p.deep?'Deep dive ':'Diving ')+Math.ceil(p.dive),30,8,'#ffe14d');
+    text(mute?'x':'♪',20,28);
+  }
+  if(state==='title'){text('Pool Dash',90,16,'#ffe14d');text('Drag to swim',150);text('Goggles: under',175);text('floaters',188);text('Snorkel: under',206);text('everyone',219);text('Tap to start',240)}
+  if(state==='won'){text(LV[lv].n,100);text('You made it!',130,12,'#ffe14d');text(time.toFixed(1)+' seconds',155);text(lv<2?'Tap: next level':'Tap to replay',190)}
+  if(state==='lost'){text('Out of breath',130,10,'#ffe14d');text(Math.round(dist/LEN*100)+'% across',155);text('Tap to retry',190)}
+}
+
+let ended=0,was='title';
+c.addEventListener('pointerdown',e=>{
+  if(state!=='play'){audio();if(state==='title')start(0);else if(t-ended>.8)start(state==='won'?(lv+1)%3:lv);return}
+  const b=c.getBoundingClientRect(),k=180/b.width;
+  if((e.clientX-b.left)*k<34&&(e.clientY-b.top)*k<34){mute=!mute;return}
+  drag={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId);
+});
+c.addEventListener('pointermove',e=>{
+  if(!drag||state!=='play')return;
+  const k=180/c.clientWidth;
+  p.x+=Math.max(-12,Math.min(12,(e.clientX-drag.x)*k));
+  p.y+=Math.max(-10,Math.min(10,(e.clientY-drag.y)*k));
+  drag={x:e.clientX,y:e.clientY};
+});
+for(const n of ['pointerup','pointercancel'])c.addEventListener(n,()=>drag=null);
+addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
+  if((e.key===' '||e.key==='Enter')&&state!=='play'){audio();start(state==='won'?(lv+1)%3:state==='lost'?lv:0)}
+});
+addEventListener('keyup',e=>keys[e.key]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+
+let last=0;
+function loop(now){
+  update(Math.min(.05,(now-last)/1000));last=now;
+  if(state!==was){was=state;ended=t}
+  draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
