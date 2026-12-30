@@ -32,9 +32,9 @@ function beep(f,d=.1,type='square',to=f){if(!ac||mute)return;const o=ac.createOs
 function splash(x,y,n){while(n--)fx.push({x,y,vx:Math.random()*60-30,vy:Math.random()*60-30,life:.5,max:.5})}
 function ripple(x,y,maxR=14,dur=.7){if(ripples.length<28)ripples.push({x,y,maxR,t:0,dur})}
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
-let rings=0,perk={gog:false,dbl:false},freeze=0,shake=0,nextWh=0,nextSl=0;
+let rings=0,perk={gog:false,dbl:false},freeze=0,shake=0,nextWh=0,nextSl=0,nextLad=0;
 const GOAL=[[7,10],[11,17],[16,25],[18,28]];
-function start(n){lv=n;LEN=LV[n].len;reset();rings=0;freeze=shake=0;nextWh=LEN*.45;nextSl=220;intro();if(perk.gog){p.dive=dur();p.deep=false}}
+function start(n){lv=n;LEN=LV[n].len;reset();rings=0;freeze=shake=0;nextWh=LEN*.45;nextSl=220;nextLad=320;intro();if(perk.gog){p.dive=dur();p.deep=false}}
 const dur=()=>perk.dbl?10:5;
 function intro(){state='intro';it=0;dist=LEN-80}
 function win(){state='won';perk={gog:rings>=GOAL[lv][0],dbl:rings>=GOAL[lv][1]};beep(500,.5,'square',1500)}
@@ -50,9 +50,9 @@ function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,tired:false};obs=[];ite
 function compact(arr,keep){let w=0;for(let i=0;i<arr.length;i++)if(keep(arr[i]))arr[w++]=arr[i];arr.length=w}
 function setSize(o){const s=o.duo?[42,34]:o.grp?[o.grp*17+2,20]:o.syn?[50,22]:o.line?[46,46]:o.chair?[24,24]:o.dance?[20,22]:o.star?[24,28]:o.lap||o.back||o.kid?[18,32]:o.bomb?[18,18]:[22,36];o.bw=s[0];o.bh=s[1]}
 function initObs(o){
-  if(o.fem===undefined&&!o.toy&&!o.board){const k=o.lap?'l':o.back?'b':o.bomb?'c':o.slide?'s':'f',n=cnt[k]=(cnt[k]||0)+1;o.fem=k==='f'?(n>>1)%2===0:n%2===0;o.star=k==='f'&&n%2===0}
+  if(o.fem===undefined&&!o.toy&&!o.board&&!o.ladder){const k=o.lap?'l':o.back?'b':o.bomb?'c':o.slide?'s':'f',n=cnt[k]=(cnt[k]||0)+1;o.fem=k==='f'?(n>>1)%2===0:n%2===0;o.star=k==='f'&&n%2===0}
   if(!o.th){o.th=1;
-    if(!o.toy&&!o.board&&!o.bomb&&!o.slide&&lv){
+    if(!o.toy&&!o.board&&!o.bomb&&!o.slide&&!o.ladder&&lv){
       if(lv===1&&!o.lap){const n=3;Object.assign(o,{grp:n,preg:Math.random()<.5,back:false,star:false,w:n*17,h:16,x:n*8+28+Math.random()*(124-n*16)});if(Math.random()<.35)Object.assign(o,{grp:0,syn:true,w:46,h:18})}
       if(lv===2){const chair=Math.random()<.5;Object.assign(o,{lap:false,star:false,chair,dance:!chair,back:chair,vx:Math.random()<.5?-10:10,w:18,h:18});if(Math.random()<.4)Object.assign(o,{chair:false,dance:true,back:false,line:4,w:40,h:40,x:48+Math.random()*84})}
     }
@@ -72,15 +72,24 @@ function spawn(){
     obs.push(r>1-L.back?{back:true,x:30+Math.random()*120,y,w:12,h:22,vx:Math.random()<.5?-24:24}:lap?{lap:true,x:[36,72,108,144][Math.random()*4|0],y,w:10,h:24}
                :{x:28+Math.random()*124,y,w:20,h:20,col:Math.random()<.5?'#ff6fa8':'#ffb02e'});
     if(Math.random()<.7)items.push({ring:true,x:30+Math.random()*120,y:y-L.gap*.35});
-    if(lv<2&&Math.random()<.28&&(nextRow+L.gap*.6-160+3800)%380>90&&(nextRow+L.gap*.6-160+3800)%380<345){const side=Math.random()<.5?-1:1,tip=90+side*36,by=y-L.gap*.6;obs.push({board:true,side,x:tip,y:by,w:0,h:0},{bomb:true,side,tip,x:tip-side*(18+Math.random()*30),y:by,w:14,h:14,timer:1.4})}
+    const bDist=nextRow+L.gap*.6,bLad=bDist%320;
+    if(lv<2&&bLad>42&&bLad<278&&Math.random()<.28&&(bDist-160+3800)%380>90&&(bDist-160+3800)%380<345){const side=Math.random()<.5?-1:1,tip=90+side*36,by=y-L.gap*.6;obs.push({board:true,side,x:tip,y:by,w:0,h:0},{bomb:true,side,tip,x:tip-side*(18+Math.random()*30),y:by,w:14,h:14,timer:1.4})}
     nextRow+=L.gap;
   }
-  if(lv===2&&nextRow<LEN-100)for(let i=startLen;i<obs.length;i++){const o=obs[i];if(!o.th&&!o.toy){const side=Math.random()<.5?-1:1;if(Math.random()<.2)obs.push({th:1,bomb:true,push:true,side,tip:90+side*76,x:90+side*(30+Math.random()*25),y:o.y-32,w:14,h:14,timer:1.2,fem:Math.random()<.5});break}}
+  if(lv===2&&nextRow<LEN-100)for(let i=startLen;i<obs.length;i++){const o=obs[i];if(!o.th&&!o.toy&&!o.ladder){const side=Math.random()<.5?-1:1;if(Math.random()<.2)obs.push({th:1,bomb:true,push:true,side,tip:90+side*76,x:90+side*(30+Math.random()*25),y:o.y-32,w:14,h:14,timer:1.2,fem:Math.random()<.5});break}}
   if(dist+340>nextGog && nextGog<LEN-200){
     items.push({x:30+Math.random()*120,y:250-(nextGog-dist)-95,snork:gogs++%2===1});
     nextGog+=420;
   }
-  if(lv===0&&dist+340>nextSl&&nextSl<LEN-150){const side=Math.random()<.5?-1:1;obs.push({slide:true,side,x:90+side*80,y:250-(nextSl-dist),w:0,h:0});nextSl+=380}
+  if(lv===0&&dist+340>nextSl&&nextSl<LEN-150){
+    const sLad=nextSl%320;if(sLad<54||sLad>266)nextSl+=60;
+    if(nextSl<LEN-150){const side=Math.random()<.5?-1:1;obs.push({slide:true,side,x:90+side*80,y:250-(nextSl-dist),w:0,h:0});nextSl+=380}
+  }
+  if(lv<3&&dist+340>nextLad&&nextLad<LEN-120){
+    const ly=250-(nextLad-dist);
+    obs.push({ladder:true,side:-1,x:24,y:ly,w:12,h:24},{ladder:true,side:1,x:156,y:ly,w:12,h:24});
+    nextLad+=320;
+  }
   if(dist+340>nextWh){items.push({wh:true,x:40+Math.random()*100,y:250-(nextWh-dist)});nextWh=1e9}
   for(let i=startLen;i<obs.length;i++)initObs(obs[i]);
   for(let i=startItems;i<items.length;i++)initItem(items[i]);
@@ -115,7 +124,7 @@ function update(dt){
     if(o.board)continue;
     if(o.slide){if(!o.used&&o.y>130&&m){o.used=true;const kid={kid:true,fem:o.fem,x:90+o.side*66,y:o.y+8,w:10,h:12,vx:-o.side*30};initObs(kid);obs.push(kid);splash(90+o.side*66,o.y+8,10);ripple(90+o.side*66,o.y+8,18,.75);beep(700,.3,'sine',250)}continue}
     if(o.bomb&&o.timer>0){if(o.y>150){o.timer-=m;if(o.timer<=0){splash(o.x,o.y,30);ripple(o.x,o.y,26,.9);shake=Math.max(shake,.15);beep(120,.3,'sawtooth',50)}}if(o.timer>0)continue}
-    const safe=o.toy?!(p.dive&&p.deep):p.dive&&(p.deep||!(o.lap||o.bomb||o.syn));
+    const safe=o.ladder?false:o.toy?!(p.dive&&p.deep):p.dive&&(p.deep||!(o.lap||o.bomb||o.syn));
     const hit=Math.abs(o.x-p.x)<(o.w+8)/2 && Math.abs(o.y-p.y)<(o.h+14)/2;
     const solid=hit&&!safe&&!o.toy;
     if(solid){const ax=(o.w+8)/2,ay=(o.h+14)/2,side=p.x<o.x?-1:1,nx=o.x+side*ax;
@@ -130,7 +139,7 @@ function update(dt){
       else{p.dive=dur();p.deep=i.snork;splash(p.x,p.y,10);ripple(p.x,p.y,16,.6);beep(400,.2,'square',i.snork?1400:900)}}
   }
   bodyBuf.length=0;
-  for(let i=0;i<obs.length;i++){const o=obs[i];if(!o.toy&&!o.board&&!o.slide&&!(o.bomb&&o.timer>0))bodyBuf.push(o)}
+  for(let i=0;i<obs.length;i++){const o=obs[i];if(!o.toy&&!o.board&&!o.slide&&!o.ladder&&!(o.bomb&&o.timer>0))bodyBuf.push(o)}
   bodyBuf.sort((a,b)=>b.y-a.y);
   for(let i=0;i<bodyBuf.length;i++){const a=bodyBuf[i],aw=a.bw,ah=a.bh;
     for(let j=i-1;j>=0;j--){const b=bodyBuf[j],dyb=b.y-a.y;if(dyb>=MAX_BH)break;
@@ -355,7 +364,7 @@ function figure(o){
   else if(o.back)swimmer(x,y,'#35b56a',false,false,o.fem);
   else if(o.bomb){if(o.timer<=0)cannon(o)}
   else if(o.kid)swimmer(x,y,'#ffb02e',true,false,o.fem);
-  else if(!o.toy&&!o.slide&&!o.board)(o.star?star:floaty)(o);
+  else if(!o.toy&&!o.slide&&!o.board&&!o.ladder)(o.star?star:floaty)(o);
 }
 function goal(w){
   R(0,0,180,w-14,['#8fce7a','#dbe7ee','#2a1f4a','#8fce7a'][lv]);const y=w-64;R(18,y,144,50,['#8fce7a','#dbe7ee','#2a1f4a','#8fce7a'][lv]);
@@ -379,6 +388,17 @@ function board(o){
   R(l+4,y+4,w,12,'rgba(6,45,70,.35)');R(l,y-7,w,14,'#f4f8fa');R(l,y+5,w,2,'#8fa9b5');
   for(let k=3;k<w-2;k+=4)R(l+k,y-5,2,9,'#4aa3d8');
   const b=o.side<0?4:164;R(b,y-9,12,18,'#8b98a5');R(b+2,y-7,8,14,'#c9ced6');
+}
+function ladder(o){
+  const y=o.y|0,left=o.side<0,wx=left?18:162,ox=left?18:150,rx=left?27:151;
+  R(ox+(left?1:-1),y-9+2,12,20,'rgba(4,28,44,.28)');
+  for(const dy of [-9,9]){
+    R(left?12:163,y+dy-2,5,5,'#6f8796');R(left?13:164,y+dy-1,3,3,'#c9d6de');
+    R(ox,y+dy-1,12,3,'#6f8796');R(ox,y+dy-1,12,2,'#c9d6de');R(ox,y+dy-1,12,1,'#f4f8fa');
+  }
+  for(const sx of [left?21:156,left?25:152]){R(sx,y-8,2,18,'#9eb2bf');R(sx,y-8,1,18,'#e8fbff')}
+  R(rx,y-9,2,20,'#6f8796');R(rx,y-9,1,20,'#f4f8fa');
+  R(wx+(left?0:-2),y-10,2,2,'#dff6ff');R(wx+(left?0:-2),y+10,2,2,'#dff6ff');
 }
 function guard(y,msg){
   y=Math.max(70,Math.min(270,y));
@@ -418,6 +438,7 @@ function draw(){
     g.globalAlpha=1;
     if(!under&&show)swimmer(p.x,p.y,'#e8453c');
     for(const o of obs)if(o.board)board(o);
+    for(const o of obs)if(o.ladder)ladder(o);
     for(const o of obs)if(o.bomb&&o.timer>0)cannon(o);
     if(lv===2){
       R(0,0,180,320,'rgba(14,6,44,.12)');
