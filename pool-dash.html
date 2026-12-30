@@ -36,7 +36,7 @@ let state='title',p,obs=[],items=[],dist=0,nextRow,nextGog,time,drag=null,t=0;
 function fit(){const s=Math.min(innerWidth/180,(document.body.clientHeight)/320);c.style.width=180*s+'px';c.style.height=320*s+'px'}
 addEventListener('resize',fit);fit();
 
-function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0};obs=[];items=[];dist=0;time=0;nextRow=100;nextGog=300;gogs=0;fx=[];p.deep=false;state='play'}
+function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,tired:false};obs=[];items=[];dist=0;time=0;nextRow=100;nextGog=300;gogs=0;fx=[];p.deep=false;state='play'}
 
 function spawn(){
   while(dist+340>nextRow && nextRow<LEN-100){
@@ -64,6 +64,9 @@ function update(dt){
   if(state!=='play')return;
   time+=dt;
   let dx=Math.sign((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(drag&&drag.dx||0)),dy=Math.sign((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)+(drag&&drag.dy||0));
+  if(dy<0&&(p.tired||p.y<=120))dy=0;
+  if(dy<0){p.kick=Math.max(0,p.kick-dt/1.2);if(!p.kick)p.tired=true}
+  else{p.kick=Math.min(1,p.kick+dt/3.5);if(p.kick===1)p.tired=false}
   p.x+=dx*80*dt;p.y+=dy*70*dt;
   p.x=Math.max(26,Math.min(154,p.x));p.y=Math.max(120,Math.min(290,p.y));
   const speed=35+(250-p.y)*.15;
@@ -187,15 +190,16 @@ function draw(){
     R(70,9,66,5,'#12324a');R(71,10,64*Math.min(1,dist/LEN),3,'#ffe14d');
     R(146,6,18,18,'#12324a');R(150,10,4,10,'#fff');R(156,10,4,10,'#fff');
     g.font='8px "Press Start 2P",monospace';g.textAlign='left';g.fillStyle='#12324a';g.fillText('Rings '+rings,28,312);
+    R(68,18,62,10,'#12324a');R(70,20,58*p.kick,6,p.tired?'#e8453c':'#7dff9b');g.textAlign='right';g.fillStyle='#12324a';g.fillText('Kick',66,28);g.fillStyle='#fff';g.fillText('Kick',65,27);
     if(freeze)guard(100,'TWEET! Freeze!');
-    if(under&&(p.dive>1.5||(t*8&1)))text((p.deep?'Deep dive ':'Diving ')+Math.ceil(p.dive),30,8,'#ffe14d');
+    if(under&&(p.dive>1.5||(t*8&1)))text((p.deep?'Deep dive ':'Diving ')+Math.ceil(p.dive),44,8,'#ffe14d');
     text(mute?'x':'♪',20,28);
   }
   g.restore();
   if(state==='title'){text('Pool Dash',90,16,'#ffe14d');text('Hold and slide',150);text('Goggles: under',175);text('floaters',188);text('Snorkel: under',206);text('everyone',219);text('Tap to start',240)}
   if(state==='won'){text(LV[lv].n,100);text('You made it!',130,12,'#ffe14d');text(time.toFixed(1)+' seconds',155);text('Rings '+rings,170);if(perk.gog)text(perk.dbl?'Goggles + 2x':'Free goggles',215,8,'#ffe14d');text(lv<2?'Tap: next level':'Tap to replay',190)}
   if(state==='paused'){text('Paused',150,12,'#ffe14d');text('Tap to resume',175)}
-  if(state==='lost'){guard(p.y,'Out of the pool!');text(Math.round(dist/LEN*100)+'% across',155);text('Tap to retry',190)}
+  if(state==='lost'){guard(250,'Out of the pool!');text(Math.round(dist/LEN*100)+'% across',155);text('Tap to retry',190)}
 }
 
 let ended=0,was='title';
