@@ -196,7 +196,16 @@ function board(o){
 }
 function guard(y,msg){
   y=Math.max(70,Math.min(270,y));
-  R(4,y-6,9,8,'#f2b58a');R(3,y-9,11,4,'#e8453c');R(3,y+2,11,14,'#e8453c');R(7,y+5,3,7,'#fff');R(5,y+7,7,3,'#fff');R(12,y,6,3,'#c9ced6');
+  disc(11,y+8,9,SH,.3);
+  for(const [x,c] of [[4,SK],[10,SD]]){R(x,y+14,4,9,c);R(x-1,y+23,5,3,'#1d3f80')}
+  R(3,y+10,12,6,'#b92f2a');R(8,y+13,1,3,'#7d1d1a');
+  R(3,y-1,12,11,'#e8453c');R(12,y-1,3,11,'#b92f2a');R(3,y-1,3,8,'#ff7468');R(6,y+4,5,2,'#fff');R(8,y+2,1,6,'#fff');
+  R(1,y,3,8,SK);R(1,y+8,3,4,'#ffd2ad');
+  R(14,y+1,3,6,SD);R(12,y-1,4,3,SK);
+  R(6,y-2,1,4,'#ffe14d');R(7,y+1,3,1,'#ffe14d');
+  disc(9,y-7,5,'#4a2a18');R(5,y-7,9,6,SK);R(12,y-7,2,6,SD);R(5,y-5,9,2,'#12324a');R(6,y-5,2,1,'#7fd6ee');R(8,y-2,3,2,'#7d1d1a');
+  R(10,y-2,6,3,'#c9ced6');R(11,y-2,3,1,'#fff');
+  R(4,y-11,11,4,'#e8453c');R(6,y-12,7,1,'#ff7468');R(4,y-8,11,1,'#fff');
   R(20,y-24,142,18,'#fff');R(18,y-10,6,5,'#fff');g.font='8px "Press Start 2P",monospace';g.textAlign='center';g.fillStyle='#12324a';g.fillText(msg,91,y-11);
 }
 function draw(){
