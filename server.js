@@ -14,7 +14,7 @@ const ENTRY_FILE = path.join(__dirname, 'pool-dash.html');
 app.use(compression());
 
 const sendGame = (_req, res) => {
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(ENTRY_FILE);
 };
 
