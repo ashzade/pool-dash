@@ -104,7 +104,7 @@ function kidneyClampSpan(wy){
   return [l,r];
 }
 function planRings(n){
-  if(n===0){ringRows=new Set();ringsTotal=LEVEL_RINGS[0];rowIdx=0;return}
+  if(n===0&&lapNum===1){ringRows=new Set();ringsTotal=LEVEL_RINGS[0];rowIdx=0;return}
   const L=LV[n];let totalRows=0,r=100;
   while(r<L.len-100){totalRows++;r+=gapAt(n,r)}
   const target=Math.min(LEVEL_RINGS[n],totalRows),idxs=[];
@@ -161,7 +161,7 @@ function start(n,fresh=false){
   runRec={score:false,rings:false};runScore={ringPts:0,hpPts:0,puPts:0,total:0,medal:0};
   winT=0;winSfxStep=0;lastHitBy='';lastHitHint='';
   tutSteered=false;tutKicked=false;tutDived=false;tutSpawned=new Set();
-  nextWh=lv===0?1e9:LEN*.45;nextSl=220;nextLad=320;waves=[];nextWave=lv===6?420:180;waveWarn=0;waveWarnFor=0;lastGapSlot=-1;intro();
+  nextWh=(lv===0&&lapNum===1)?1e9:LEN*.45;nextSl=(lv===0&&lapNum>1)?600:220;nextLad=320;waves=[];nextWave=lv===6?420:180;waveWarn=0;waveWarnFor=0;lastGapSlot=-1;intro();
 }
 const dur=()=>Math.max(2.4,DIFF[lv].gogDur-(lapNum-1)*.3);
 function intro(){state='intro';it=0;dist=LEN-80}
@@ -208,7 +208,7 @@ let state='title',p,obs=[],items=[],dist=0,nextRow,nextGog,drag=null,t=0,dirty=t
 function fit(){const s=Math.min(innerWidth/VW,document.body.clientHeight/VH);c.style.width=VW*s+'px';c.style.height=VH*s+'px';dirty=true}
 addEventListener('resize',fit);fit();
 
-function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];waves=[];waveWarn=0;waveWarnFor=0;dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=lv===0?1e9:Math.min(300,curGogInt()*.72);gogs=0;fx=[];ripples=[];p.deep=false;sharkT=0;sharkRipT=0;sharkX=90;sharkY=294;sharkGap=44;sharkWarn=0;lossT=0;chompX=90;chompY=250;chomped=false;state='play'}
+function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];waves=[];waveWarn=0;waveWarnFor=0;dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=(lv===0&&lapNum===1)?1e9:Math.min(300,curGogInt()*.72);gogs=0;fx=[];ripples=[];p.deep=false;sharkT=0;sharkRipT=0;sharkX=90;sharkY=294;sharkGap=44;sharkWarn=0;lossT=0;chompX=90;chompY=250;chomped=false;state='play'}
 
 const SK_SET=[['#f2b58a','#c98663'],['#d99268','#ab6a44'],['#9c603e','#734124'],['#f7d0b6','#d4a082']];
 const HAIR_SET=['#4a2a18','#6b3a1f','#231712','#c98a3b','#8a3b2a'];
@@ -313,7 +313,7 @@ function placeItem(it){
 function spawn(){
   const startLen=obs.length,startItems=items.length;
   const WAVE_SLOTS=[31,54.5,78,101.5,125,148.5];
-  if(lv===0){
+  if(lv===0&&lapNum===1){
     const addTut=(id,wy,fn)=>{if(!tutSpawned.has(id)&&dist+340>wy){tutSpawned.add(id);fn(190-(wy-dist))}};
     // Stage 1: STEER (wide floaties + weaving ring trail)
     addTut('s1',160,y=>{obs.push({th:1,tutWall:true,x:118,y,w:20,h:20,col:'#ff6fa8'});items.push({ring:true,tutKeep:true,x:54,y})});
@@ -350,6 +350,7 @@ function spawn(){
       obs.push({board:true,side:1,x:126,y,w:0,h:0},{bomb:true,side:1,tip:126,x:114,y,w:14,h:14,timer:tm,timerMax:tm,th:1});
       items.push({ring:true,tutKeep:true,x:68,y});
     });
+    addTut('slide1',1360,y=>{if(lapNum===1)obs.push({slide:true,side:-1,x:10,y:y,w:0,h:0})});
     if(dist+340>nextLad&&nextLad<LEN-120){
       const ly=250-(nextLad-dist);
       obs.push({ladder:true,side:-1,x:24,y:ly,w:12,h:24},{ladder:true,side:1,x:156,y:ly,w:12,h:24});
@@ -516,9 +517,7 @@ function spawn(){
     if(dist+340>nextWave){
       const [kl,kr]=kidneyClampSpan(nextWave);
       const midK=(kl+kr)/2,wSpd=(24+wp*12)*lapSpdMul();
-      const gapW=Math.max(26,38-wp*9-(lapNum-1)*2);
-      const gapX=Math.max(kl+20,Math.min(kr-20,midK+(Math.random()*36-18)));
-      waves.push({y:-24,spd:wSpd,gapX,gapW,seed:Math.random()*100,pirate:true,pushed:false,riders:[]});
+      waves.push({y:-24,spd:wSpd,seed:Math.random()*100,pirate:true,pushed:false,riders:[]});
       nextWave+=Math.max(360,(480-wp*90)*lapGapMul());
     }
   }
@@ -530,7 +529,7 @@ function spawn(){
     items.push({x:30+Math.random()*120,y:250-(nextGog-dist)-95,snork:true});
     nextGog+=curGogInt();
   }
-  if(lv===0&&dist+340>nextSl&&nextSl<LEN-150){
+  if(lv===0&&lapNum>1&&dist+340>nextSl&&nextSl<LEN-150){
     const sLad=nextSl%320;if(sLad<54||sLad>266)nextSl+=60;
     if(nextSl<LEN-150){const side=Math.random()<.5?-1:1;obs.push({slide:true,side,x:90+side*80,y:250-(nextSl-dist),w:0,h:0});nextSl+=Math.max(280,380-progAt(nextSl)*70)}
   }
@@ -747,7 +746,7 @@ function update(dt){
     if(o.kid){const [minX,maxX]=boundsAt(o.y);o.x=Math.max(minX,Math.min(maxX,o.x+o.vx*m));o.vx*=1-m*1.2}
     if(o.board)continue;
     if(o.slide){if(!o.used&&o.y>130&&m){o.used=true;const kid={kid:true,fem:o.fem,x:90+o.side*66,y:o.y+8,w:10,h:12,vx:-o.side*(30+lvProg*20)*lapSpdMul()};initObs(kid);obs.push(kid);splash(90+o.side*66,o.y+8,10);ripple(90+o.side*66,o.y+8,18,.75);beep(700,.3,'sine',250)}continue}
-    if(o.bomb&&o.timer>0){if(o.y>150){o.timer-=m;if(o.timer<=0){splash(o.x,o.y,o.pirateBomb?38:30);ripple(o.x,o.y,o.pirateBomb?32:26,.95);shake=Math.max(shake,o.pirateBomb?.22:.15);beep(o.pirateBomb?105:120,.32,'sawtooth',44);if(o.pirateBomb)addPop(o.x,o.y-10,Math.random()<.5?'CANNONBALL!':'SPLASH!','#fff199');for(let k=0;k<obs.length;k++){const q=obs[k];if(q!==o&&!q.toy&&!q.board&&!q.ladder&&Math.hypot(q.x-o.x,q.y-o.y)<56)q.scared=1.3}}}if(o.timer>0)continue}
+    if(o.bomb&&o.timer>0){if(o.y>150){o.timer-=m;if(o.timer<=0){splash(o.x,o.y,o.pirateBomb?38:30);ripple(o.x,o.y,o.pirateBomb?32:26,.95);shake=Math.max(shake,o.pirateBomb?.22:.15);beep(o.pirateBomb?105:120,.32,'sawtooth',44);if(o.pirateBomb)addPop(o.x,o.y-10,Math.random()<.5?'CANNONBALL!':'SPLASH!','#fff199');for(let k=0;k<obs.length;k++){const q=obs[k];if(q!==o&&!q.toy&&!q.board&&!q.ladder&&Math.hypot(q.x-o.x,q.y-o.y)<56)q.scared=1.3}if(!hasClearLane(o.y,o)){const [bMin,bMax]=boundsAt(o.y),origX=o.x;let moved=false;for(const d of [10,-10,20,-20,30,-30]){o.x=Math.max(bMin,Math.min(bMax,origX+d));if(o.x!==origX&&hasClearLane(o.y,o)){moved=true;break}}if(!moved)o.x=origX}}}if(o.timer>0)continue}
     if(!o.toy&&!o.ladder&&!o.slide&&!o.emptyBoard&&!o.beachBall&&!o.surfBoard&&Math.abs(o.x-p.x)<26&&Math.abs(o.y-p.y)<26&&p.dive<=0)o.scared=Math.max(o.scared||0,.45);
     const safe=o.ladder||o.syn?false:o.toy?!(p.dive>0):p.dive>0;
     // Forgiving shape-accurate hitboxes (smaller than sprite bounds to favor the player)
@@ -2666,7 +2665,7 @@ function drawWaves(){
     let wl=18,wr=162;
     if(isP){const [kl,kr]=kidneyClampSpan(dist+250-wy);wl=Math.round(kl);wr=Math.round(kr)}
     const ww=Math.max(20,wr-wl);
-    const gl=Math.round(w.gapX-w.gapW/2),gr=Math.round(w.gapX+w.gapW/2);
+    let gl=0,gr=0;if(w.gapX!==undefined){gl=Math.round(w.gapX-w.gapW/2);gr=Math.round(w.gapX+w.gapW/2)}
     // Deep trough shadow ahead of the rolling wave
     g.globalAlpha=.28;pxR(wl,wy+8,ww,10,isP?'#10374c':'#174d66');g.globalAlpha=1;
     // Rolling wave face
@@ -4343,7 +4342,7 @@ function draw(){
     const sTxt=String(curSc.total),sCol=scoreFlash>0?(l0?L0.rose[0]:'#ff9ec4'):allClean?(l0?L0.sage[0]:'#7dff9b'):(l0?L0.cream[0]:'#fff');
     g.fillStyle=hudInk;g.fillText(sTxt,322,74);g.fillStyle=sCol;g.fillText(sTxt,320,72);
     // Level 1 progressive teaching cues (one rule at a time)
-    if(lv===0&&state==='play'){
+    if(lv===0&&lapNum===1&&state==='play'){
       let cue='',col='#ffe14d';
       if(dist<340&&!tutSteered){cue='DRAG TO STEER';col='#fff199'}
       else if(dist>=340&&dist<620&&!tutKicked){cue='HOLD UP: KICK FAST';col='#a8e070'}
