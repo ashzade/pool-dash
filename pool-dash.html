@@ -46,13 +46,13 @@ function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)
 let lapNum=1,rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,hasGoggles=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1,titleLv=0,sharkT=0,sharkRipT=0,sharkX=90,sharkY=294,sharkGap=44,sharkWarn=0,lossT=0,chompX=90,chompY=250,chomped=false,winT=0,winSfxStep=0,runTime=0,lastHitBy='',lastHitHint='',tutSteered=false,tutKicked=false,tutDived=false,tutSpawned=new Set();
 const LEVEL_RINGS=[12,18,27,30,32,36,26];
 const MEDAL_THRESHOLDS=[
-  {silver:1300,gold:2100,max:2200},
-  {silver:1700,gold:2700,max:2800},
-  {silver:2300,gold:3500,max:3700},
-  {silver:2500,gold:3700,max:4000},
-  {silver:2700,gold:3900,max:4200},
-  {silver:2900,gold:4300,max:4600},
-  {silver:2300,gold:3400,max:3600}
+  {silver:1300,gold:2200,max:2200},
+  {silver:1700,gold:2800,max:2800},
+  {silver:2300,gold:3700,max:3700},
+  {silver:2500,gold:4000,max:4000},
+  {silver:2700,gold:4200,max:4200},
+  {silver:2900,gold:4600,max:4600},
+  {silver:2300,gold:3600,max:3600}
 ];
 const PAR_TIMES=[32,39,41,41,44,46,42];
 const WH_BTN={x:138,y:276,w:34,h:34};
@@ -2674,9 +2674,9 @@ function drawWaves(){
     // Rolling wave face
     g.globalAlpha=.68;pxR(wl,wy-8,ww,16,isP?'#297a96':'#3ca4bd');g.globalAlpha=1;
     g.globalAlpha=.55;pxR(wl,wy-4,ww,9,isP?'#56bdd4':'#6cd0e3');g.globalAlpha=1;
-    // Crisp pixelated whitewater foam roller across the crest (softer inside swim-through gap!)
+    // Crisp pixelated whitewater foam roller across the crest (softer inside swim-through gap on lv 4 only; Pirate is uniform)
     for(let x=wl;x<wr;x+=4){
-      const inGap=x+2>=gl&&x+2<=gr;
+      const inGap=!isP&&(x+2>=gl&&x+2<=gr);
       const pk=Math.round(Math.sin(x*.22+t*6+w.seed)*2);
       if(inGap){
         g.globalAlpha=.42;
@@ -2688,13 +2688,15 @@ function drawWaves(){
         if((x>>2)&1)pxDot(x+1,wy-5+pk,L0.foam);
       }
     }
-    // Subtle pulsing guide chevron inside the swim-through gap so players spot it immediately!
-    const gx=Math.round(w.gapX),cy=wy+12+Math.round(Math.sin(t*7)*1.5);
-    g.globalAlpha=.68+Math.sin(t*8)*.25;
-    pxR(gx-4,cy+2,2,1,'#fff199');pxR(gx+3,cy+2,2,1,'#fff199');
-    pxR(gx-2,cy,2,1,'#fff199');pxR(gx+1,cy,2,1,'#fff199');
-    pxR(gx-1,cy-2,3,1,'#fff199');
-    g.globalAlpha=1;
+    // Subtle pulsing guide chevron inside the swim-through gap so players spot it immediately! (lv 4 only; Pirate waves are a pure surge)
+    if(!isP){
+      const gx=Math.round(w.gapX),cy=wy+12+Math.round(Math.sin(t*7)*1.5);
+      g.globalAlpha=.68+Math.sin(t*8)*.25;
+      pxR(gx-4,cy+2,2,1,'#fff199');pxR(gx+3,cy+2,2,1,'#fff199');
+      pxR(gx-2,cy,2,1,'#fff199');pxR(gx+1,cy,2,1,'#fff199');
+      pxR(gx-1,cy-2,3,1,'#fff199');
+      g.globalAlpha=1;
+    }
   }
 }
 
