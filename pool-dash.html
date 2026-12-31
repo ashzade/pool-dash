@@ -26,16 +26,16 @@ canvas{image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user
 const c=document.getElementById('c'),g=c.getContext('2d');
 g.imageSmoothingEnabled=false;
 const S=2,VW=180,VH=320;
-const keys={},LV=[{n:'Public pool',len:1500,gap:80,lap:.3,back:.3,spd:35},{n:'Indoor club',len:2000,gap:68,lap:.4,back:.35,spd:40},{n:'Night party',len:2400,gap:56,lap:.3,back:.35,spd:46},{n:'Lazy river',len:2600,gap:54,lap:0,back:0,spd:50}];
+const keys={},LV=[{n:'Public pool',len:1500,gap:80,lap:.3,back:.3,spd:35},{n:'Indoor club',len:2000,gap:68,lap:.4,back:.35,spd:40},{n:'Night party',len:2400,gap:56,lap:.3,back:.35,spd:46},{n:'Lazy river',len:2600,gap:54,lap:0,back:0,spd:50},{n:'Wave pool',len:2800,gap:76,lap:0,back:0,spd:50}];
 let it=0;
-const MSG=[['Get ice cream','before it\u2019s gone!'],['Pool\u2019s closing!','Beat the showers!'],['Last call!','One more drink?'],['Lunch time! Get to','the burger shack']],WIN=['Ice cream!','First to change!','Cheers!','Burger time!'];
+const MSG=[['Get ice cream','before it\u2019s gone!'],['Pool\u2019s closing!','Beat the showers!'],['Last call!','One more drink?'],['Lunch time! Get to','the burger shack'],['Field trip coming!','Beat the kids in!']],WIN=['Ice cream!','First to change!','Cheers!','Burger time!','Beat the crowd!'];
 let LEN=1500,lv=0,gogs=0,fx=[],ripples=[],ac=null,mute=false;
 function beep(f,d=.1,type='square',to=f){if(!ac||mute)return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+d);v.gain.setValueAtTime(.06,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v);v.connect(ac.destination);o.onended=()=>{o.disconnect();v.disconnect()};o.start(n);o.stop(n+d)}
 function splash(x,y,n){while(n--)fx.push({x,y,vx:Math.random()*60-30,vy:Math.random()*60-30,life:.5,max:.5})}
 function ripple(x,y,maxR=14,dur=.7){if(ripples.length<28)ripples.push({x,y,maxR,t:0,dur})}
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
-let rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false;
-const LEVEL_RINGS=[12,18,27,30];
+let rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1;
+const LEVEL_RINGS=[12,18,27,30,32];
 const WH_BTN={x:138,y:276,w:34,h:34};
 const PERKS=[
   {id:'whistle',tier:1,req:'1/3',title:'WHISTLE',sub:'Blow any time',col:'#fff199'},
@@ -44,7 +44,7 @@ const PERKS=[
 ];
 const RING_PTS=100,FULL_HP_PTS=500,NO_PU_PTS=500;
 const REC_KEY='poolDashRecords_v2';
-let records=[null,null,null,null],runRec={score:false,rings:false},runScore={ringPts:0,hpPts:0,puPts:0,total:0};
+let records=[null,null,null,null,null],runRec={score:false,rings:false},runScore={ringPts:0,hpPts:0,puPts:0,total:0};
 function tierThresholds(tot){return[Math.ceil(tot/3),Math.ceil(tot*2/3),tot]}
 function calcTier(r,tot){if(tot<=0)return 0;const[t1,t2,t3]=tierThresholds(tot);return r>=t3?3:r>=t2?2:r>=t1?1:0}
 function planRings(n){
@@ -66,7 +66,7 @@ function start(n,fresh=false){
   rings=0;activePerk=null;hasWhistle=false;maxHp=3;
   freeze=shake=hitstop=0;hitFx=null;pendingLoss=false;lastDiveSec=0;wasTired=false;
   runRec={score:false,rings:false};runScore={ringPts:0,hpPts:0,puPts:0,total:0};
-  nextWh=LEN*.45;nextSl=220;nextLad=320;intro();
+  nextWh=LEN*.45;nextSl=220;nextLad=320;waves=[];nextWave=180;waveWarn=0;waveWarnFor=0;lastGapSlot=-1;intro();
 }
 const dur=()=>5;
 function intro(){state='intro';it=0;dist=LEN-80}
@@ -102,7 +102,7 @@ let state='title',p,obs=[],items=[],dist=0,nextRow,nextGog,drag=null,t=0,dirty=t
 function fit(){const s=Math.min(innerWidth/VW,document.body.clientHeight/VH);c.style.width=VW*s+'px';c.style.height=VH*s+'px';dirty=true}
 addEventListener('resize',fit);fit();
 
-function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=300;gogs=0;fx=[];ripples=[];p.deep=false;state='play'}
+function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];waves=[];waveWarn=0;waveWarnFor=0;dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=300;gogs=0;fx=[];ripples=[];p.deep=false;state='play'}
 
 const SK_SET=[['#f2b58a','#c98663'],['#d99268','#ab6a44'],['#9c603e','#734124'],['#f7d0b6','#d4a082']];
 const HAIR_SET=['#4a2a18','#6b3a1f','#231712','#c98a3b','#8a3b2a'];
@@ -111,24 +111,24 @@ const SUIT_SET=['#d6336c','#e85d3c','#2bb6cf','#7950f2','#2f9e44'];
 const TRUNK_SET=['#1d3f80','#e8453c','#2f9e44','#f59f00','#6741d9'];
 
 function compact(arr,keep){let w=0;for(let i=0;i<arr.length;i++)if(keep(arr[i]))arr[w++]=arr[i];arr.length=w}
-function setSize(o){const s=o.duo?[42,34]:o.grp?[o.grp*17+2,20]:o.syn?[50,22]:o.line?[46,46]:o.chair?[24,24]:o.dance?[20,22]:o.star?[24,28]:o.lap||o.back||o.kid?[18,32]:o.bomb?[18,18]:[22,36];o.bw=s[0];o.bh=s[1]}
+function setSize(o){const s=o.duo?[42,34]:o.grp?[o.grp*17+2,20]:o.syn?[50,22]:o.line?[46,46]:o.chair?[24,24]:o.dance?[20,22]:o.star?[24,28]:o.waveRider?[18,24]:o.emptyBoard?[16,24]:o.lap||o.back||o.kid?[18,32]:o.bomb?[18,18]:[22,36];o.bw=s[0];o.bh=s[1]}
 function initObs(o){
-  if(o.fem===undefined&&!o.toy&&!o.board&&!o.ladder){const k=o.lap?'l':o.back?'b':o.bomb?'c':o.slide?'s':'f',n=cnt[k]=(cnt[k]||0)+1;o.fem=k==='f'?(n>>1)%2===0:n%2===0;o.star=k==='f'&&n%2===0}
-  if(!o.toy&&!o.board&&!o.ladder&&o.sk===undefined){
+  if(o.fem===undefined&&!o.toy&&!o.board&&!o.ladder&&!o.emptyBoard){const k=o.lap?'l':o.back?'b':o.bomb?'c':o.slide?'s':o.waveRider?'w':'f',n=cnt[k]=(cnt[k]||0)+1;o.fem=k==='f'?(n>>1)%2===0:n%2===0;o.star=k==='f'&&n%2===0}
+  if(!o.toy&&!o.board&&!o.ladder&&!o.emptyBoard&&o.sk===undefined){
     const r=Math.random();
     o.sk=Math.random()*SK_SET.length|0;
     o.suit=SUIT_SET[Math.random()*SUIT_SET.length|0];
     o.trunk=TRUNK_SET[Math.random()*TRUNK_SET.length|0];
-    o.age=o.kid?'kid':(!o.lap&&!o.bomb&&r<.22)?'senior':(!o.lap&&!o.bomb&&r<.42)?'kid':'adult';
+    o.age=o.kid?'kid':(!o.lap&&!o.bomb&&!o.waveRider&&r<.22)?'senior':(!o.lap&&!o.bomb&&!o.waveRider&&r<.42)?'kid':'adult';
     o.hc=o.age==='senior'?SR_HAIR[Math.random()*SR_HAIR.length|0]:HAIR_SET[Math.random()*HAIR_SET.length|0];
     o.shades=Math.random()<.35;
     o.beard=!o.fem&&o.age!=='kid'&&Math.random()<.28;
     o.bald=!o.fem&&o.age==='senior'&&Math.random()<.45;
-    o.mood=o.kid?'happy':o.star||o.chair?'sleep':Math.random()<.4?'happy':'chill';
+    o.mood=o.kid||o.waveRider?'happy':o.star||o.chair?'sleep':Math.random()<.4?'happy':'chill';
     o.scared=0;
   }
   if(!o.th){o.th=1;
-    if(!o.toy&&!o.board&&!o.bomb&&!o.slide&&!o.ladder&&lv){
+    if(!o.toy&&!o.board&&!o.bomb&&!o.slide&&!o.ladder&&!o.waveRider&&!o.emptyBoard&&lv){
       if(lv===1&&!o.lap){const n=3;Object.assign(o,{grp:n,preg:Math.random()<.5,back:false,star:false,age:o.preg?'adult':'senior',w:n*17,h:16,x:n*8+28+Math.random()*(124-n*16)});if(Math.random()<.35)Object.assign(o,{grp:0,syn:true,w:46,h:18})}
       if(lv===2){const chair=Math.random()<.5;Object.assign(o,{lap:false,star:false,chair,dance:!chair,back:chair,vx:Math.random()<.5?-10:10,w:18,h:18,age:'adult',mood:chair?'sleep':'party'});if(Math.random()<.4)Object.assign(o,{chair:false,dance:true,back:false,line:4,w:40,h:40,x:48+Math.random()*84})}
     }
@@ -194,9 +194,18 @@ function placeItem(it){
 }
 function spawn(){
   const startLen=obs.length,startItems=items.length;
+  const WAVE_SLOTS=[31,54.5,78,101.5,125,148.5];
   while(dist+340>nextRow && nextRow<LEN-100){
     const y=250-(nextRow-dist)-60;
     const L=LV[lv],r=Math.random(),lap=r<L.lap;
+    if(lv===4){
+      // Wave pool random obstacles: drifting boogie boards & submerged toy lobsters only
+      if(Math.random()<.62)obs.push({toy:true,x:28+Math.random()*124,y:y-L.gap*.35,w:8,h:8});
+      obs.push({emptyBoard:true,x:32+Math.random()*116,y,w:16,h:24,vx:(Math.random()<.5?-1:1)*(6+Math.random()*10),flip:Math.random()<.5,phase:Math.random()*6.28,th:1});
+      if(Math.random()<.32)obs.push({emptyBoard:true,x:32+Math.random()*116,y:y-L.gap*.5,w:16,h:24,vx:(Math.random()<.5?-1:1)*(6+Math.random()*10),flip:Math.random()<.5,phase:Math.random()*6.28,th:1});
+      if(ringRows.has(rowIdx))items.push({ring:true,x:30+Math.random()*120,y:y-L.gap*.35});
+      rowIdx++;nextRow+=L.gap;continue;
+    }
     if(Math.random()<.35)obs.push({toy:true,x:28+Math.random()*124,y:y-L.gap/2,w:8,h:8});
     obs.push(r>1-L.back?{back:true,x:30+Math.random()*120,y,w:12,h:22,vx:Math.random()<.5?-24:24}:lap?{lap:true,x:[36,72,108,144][Math.random()*4|0],y,w:10,h:24}
                :{x:28+Math.random()*124,y,w:20,h:20,col:Math.random()<.5?'#ff6fa8':'#ffb02e'});
@@ -210,6 +219,32 @@ function spawn(){
       obs.push({board:true,side,off:tipOff,bankOff,x:rc+tipOff,y:by,w:0,h:0},{bomb:true,side,tipOff,bankOff,off:landOff,tip:rc+tipOff,x:rc+landOff,y:by,w:14,h:14,timer:1.4});
     }
     nextRow+=L.gap;
+  }
+  if(lv===4&&nextWave<LEN-160){
+    if(waveWarnFor!==nextWave&&dist+340>nextWave-105){
+      waveWarnFor=nextWave;waveWarn=1.35;
+      beep(210,.16,'triangle',190);
+      setTimeout(()=>{if(state==='play'&&lv===4)beep(262,.2,'triangle',240)},180);
+    }
+    if(dist+340>nextWave){
+      const wSpd=26+Math.min(18,Math.floor(nextWave/500)*4);
+      // Pick a 2-slot wide swim-through gap different from the previous wave
+      let gapStart=Math.floor(Math.random()*5);
+      if(gapStart===lastGapSlot)gapStart=(gapStart+1+Math.floor(Math.random()*3))%5;
+      lastGapSlot=gapStart;
+      const gapX=(WAVE_SLOTS[gapStart]+WAVE_SLOTS[gapStart+1])/2;
+      const wObj={y:-28,spd:wSpd,gapX,gapW:42,seed:Math.random()*100,pushed:false,riders:[]};
+      for(let si=0;si<WAVE_SLOTS.length;si++){
+        if(si===gapStart||si===gapStart+1)continue;
+        const rx=WAVE_SLOTS[si];
+        const rider={waveRider:true,th:1,wave:wObj,baseX:rx,x:rx,y:wObj.y+6,w:16,h:24,wSpd,phase:Math.random()*6.28};
+        initObs(rider);obs.push(rider);wObj.riders.push(rider);
+      }
+      waves.push(wObj);
+      // Bonus risk-reward ring right inside the wave gap on alternating waves
+      if(Math.random()<.6)items.push({ring:true,x:gapX,y:wObj.y+12,wave:wObj,wSpd});
+      nextWave+=275+Math.random()*55;
+    }
   }
   if(lv===2&&nextRow<LEN-100)for(let i=startLen;i<obs.length;i++){const o=obs[i];if(!o.th&&!o.toy&&!o.ladder){const side=Math.random()<.5?-1:1;if(Math.random()<.2)obs.push({th:1,bomb:true,push:true,side,tip:90+side*76,x:90+side*(30+Math.random()*25),y:o.y-32,w:14,h:14,timer:1.2,fem:Math.random()<.5});break}}
   if(dist+340>nextGog && nextGog<LEN-200){
@@ -237,11 +272,12 @@ function spawn(){
   }
   for(let i=startLen;i<obs.length;i++){
     const o=obs[i];
+    if(o.waveRider)continue;
     if(isSolidObs(o)&&!ensureClearX(o)){o._drop=true}
     else if(lv===3&&o.off!==undefined&&isSolidObs(o)){o.off=o.x-mid(dist+250-o.y)}
   }
   if(obs.length>startLen)compact(obs,o=>!o._drop);
-  for(let i=startItems;i<items.length;i++){initItem(items[i]);placeItem(items[i])}
+  for(let i=startItems;i<items.length;i++){initItem(items[i]);if(!items[i].wave)placeItem(items[i])}
 }
 
 function update(dt){
@@ -281,13 +317,31 @@ function update(dt){
   else if(wasDiving){p.hurt=Math.max(p.hurt,1.0);lastDiveSec=0;ripple(p.x,p.y,14,.5);beep(520,.08,'sine',740)}
   spawn();
   freeze=Math.max(0,freeze-dt);const m=freeze?0:dt;
+  waveWarn=Math.max(0,waveWarn-dt);
+  for(let i=0;i<waves.length;i++){
+    const w=waves[i];
+    w.y+=speed*dt+w.spd*m;
+    if(!freeze&&Math.abs(w.y-p.y)<12){
+      // Gentle wave-pool surge pushes swimmer back as crest rolls over them
+      p.y=Math.min(290,p.y+(p.dive>0?9:24)*dt);
+      if(Math.random()<dt*20)fx.push({x:p.x+(Math.random()*18-9),y:w.y+Math.random()*4-2,vx:Math.random()*16-8,vy:28+Math.random()*14,life:.32,max:.32});
+    }
+  }
+  compact(waves,w=>w.y<370);
   for(let i=0,len=obs.length;i<len;i++){
     const o=obs[i];
-    o.y+=speed*dt+(o.lap?(lv===1?60:28)*m:0);
+    o.y+=speed*dt+(o.lap?(lv===1?60:28)*m:o.waveRider?o.wSpd*m:0);
     if(lv===3){
       const rc=mid(dist+250-o.y);
       if(o.off!==undefined)o.x=rc+o.off;
       if(o.tipOff!==undefined)o.tip=rc+o.tipOff;
+    }
+    if(o.waveRider){
+      o.x=o.baseX+Math.sin(t*2.4+o.phase)*1.3;
+    }
+    if(o.emptyBoard){
+      o.x+=o.vx*m;
+      if(o.x<28||o.x>152){o.vx*=-1;o.x=Math.max(28,Math.min(152,o.x))}
     }
     if(o.scared>0)o.scared=Math.max(0,o.scared-dt);
     if(o.back){o.x+=o.vx*m;if(o.x<28||o.x>152){o.vx*=-1;o.x=Math.max(28,Math.min(152,o.x))}}
@@ -295,17 +349,19 @@ function update(dt){
     if(o.board)continue;
     if(o.slide){if(!o.used&&o.y>130&&m){o.used=true;const kid={kid:true,fem:o.fem,x:90+o.side*66,y:o.y+8,w:10,h:12,vx:-o.side*30};initObs(kid);obs.push(kid);splash(90+o.side*66,o.y+8,10);ripple(90+o.side*66,o.y+8,18,.75);beep(700,.3,'sine',250)}continue}
     if(o.bomb&&o.timer>0){if(o.y>150){o.timer-=m;if(o.timer<=0){splash(o.x,o.y,30);ripple(o.x,o.y,26,.9);shake=Math.max(shake,.15);beep(120,.3,'sawtooth',50);for(let k=0;k<obs.length;k++){const q=obs[k];if(q!==o&&!q.toy&&!q.board&&!q.ladder&&Math.hypot(q.x-o.x,q.y-o.y)<52)q.scared=1.2}}}if(o.timer>0)continue}
-    if(!o.toy&&!o.ladder&&!o.slide&&Math.abs(o.x-p.x)<26&&Math.abs(o.y-p.y)<26&&p.dive<=0)o.scared=Math.max(o.scared||0,.45);
+    if(!o.toy&&!o.ladder&&!o.slide&&!o.emptyBoard&&Math.abs(o.x-p.x)<26&&Math.abs(o.y-p.y)<26&&p.dive<=0)o.scared=Math.max(o.scared||0,.45);
     const safe=o.ladder||o.syn?false:o.toy?!(p.dive>0):p.dive>0;
     // Forgiving shape-accurate hitboxes (smaller than sprite bounds to favor the player)
     const ox=Math.abs(o.x-p.x),oy=Math.abs(o.y-p.y);
     let hit;
     if(o.toy)hit=Math.hypot(ox,oy)<7;
+    else if(o.waveRider)hit=ox<8.5&&oy<11.5;
+    else if(o.emptyBoard)hit=ox<7.5&&oy<10;
     else if(o.line||o.chair||(!o.lap&&!o.back&&!o.kid&&!o.grp&&!o.syn&&!o.duo&&!o.star&&!o.ladder&&!o.bomb))hit=Math.hypot(ox,oy)<(o.w*.42+3.5);
     else hit=ox<(o.w*.84+6)/2 && oy<(o.h*.84+11)/2;
     if(hit && !safe && !p.hurt){
       shake=.35;hitstop=.09;hitFx={x:(p.x+o.x)/2,y:(p.y+o.y)/2};
-      if(!o.ladder)o.scared=1.5;
+      if(!o.ladder&&!o.emptyBoard)o.scared=1.5;
       try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
       splash(p.x,p.y,14);ripple(p.x,p.y,16,.6);beep(180,.25,'sawtooth',60);
       if(p.hp===maxHp){scoreFlash=.45;addPop(p.x,p.y-16,'-500 HP','#ff9b96')}
@@ -314,7 +370,7 @@ function update(dt){
     }
   }
   for(const i of items){
-    i.y+=speed*dt;
+    i.y+=speed*dt+(i.wave?i.wSpd*m:0);
     if(Math.abs(i.x-p.x)<12&&Math.abs(i.y-p.y)<14){i.got=true;
       if(i.ring){
         const prevT=calcTier(rings,ringsTotal);
@@ -340,7 +396,7 @@ function update(dt){
     }
   }
   bodyBuf.length=0;
-  for(let i=0;i<obs.length;i++){const o=obs[i];if(isSolidObs(o))bodyBuf.push(o)}
+  for(let i=0;i<obs.length;i++){const o=obs[i];if(isSolidObs(o)&&!o.waveRider)bodyBuf.push(o)}
   bodyBuf.sort((a,b)=>b.y-a.y);
   for(let i=0;i<bodyBuf.length;i++){const a=bodyBuf[i],aw=a.bw,ah=a.bh;
     for(let j=i-1;j>=0;j--){const b=bodyBuf[j],dyb=b.y-a.y;if(dyb>=MAX_BH)break;
@@ -818,6 +874,80 @@ const M_LOBSTER=[
   '....rRRr....',
   '...RrRRrR...',
   '..rr.rr.rr..'
+];
+// Iconic blue boogie board with neon lime-green center logo stripe & crescent tail (16x24)
+const M_BOOGIE=[
+  '....BBBBBBbb....',
+  '..BBBBBBBBbbdd..',
+  '.BBBBBbbbBBBBdd.',
+  '.BBbbkGGgkbbbdd.',
+  '.BBbbkGgGkbbbdd.',
+  'BBbbbkGGgkbbbddd',
+  'BBbbbkkgkbbbbddd',
+  'BBbbbkGGgkbbbddd',
+  'BBbbbkggkbbbbddd',
+  'BBbbbkGGgkbbbddd',
+  'BBbbbkGgGkbbbddd',
+  'BBbbbkGGgkbbbddd',
+  'BBbbbkkgkbbbbddd',
+  'BBbbbkGGgkbbbddd',
+  'BBbbbkggkbbbbddd',
+  'BBbbbkGGgkbbbddd',
+  'BBbbbkkkbbbbbddd',
+  'BBbbbbbbbbbbbddd',
+  'BBbbbbbbbbbbwddd',
+  'BBbbbbbbbbbwwwdd',
+  '.Bbbbbbbbbbbwdd.',
+  '.Bbbbddddddbddd.',
+  '.Bbb........ddd.',
+  '..d..........d..'
+];
+// Lifeguard high-chair tower (14x18) for water park deck
+const M_TOWER=[
+  '.RRRRRRRRRRRR.',
+  'RRRRRRRRRRRRRR',
+  '.WWWWWWWWWWWW.',
+  '.W..SSSSSS..W.',
+  '.W..SSssdd..W.',
+  '.W..RRRRRR..W.',
+  '.W..RRRRRR..W.',
+  '.WWWWWWWWWWWW.',
+  '..W..wwww..W..',
+  '..WWWWWWWWWW..',
+  '..W..wwww..W..',
+  '..W..wwww..W..',
+  '..WWWWWWWWWW..',
+  '..w........w..',
+  '.ww........ww.'
+];
+// Water park inner tube stack (12x12)
+const M_TUBES=[
+  '...YYYYYY...',
+  '.YYyyYYyyYY.',
+  '.YYy....yYY.',
+  '.RRrrrrrrRR.',
+  '.RRr....rRR.',
+  '.BBbbbbbbBB.',
+  '.BBb....bBB.',
+  '..bbbbbbbb..',
+  '..k......k..'
+];
+// Water park twin-slide entrance plaza (56x30) for Wave pool finish!
+const M_WP_GATE=[
+  '.....RRRRRWWWWWrrrrrWWWWWYYYYYwwwwwYYYYYTTTTTttttt......',
+  '...TTttttBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBccccCCC...',
+  '..TTTtttBBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWBBcccCCC..',
+  '.TTTTttBWWccccccccccccccccccccccccccccccccccccWWBccCCCC.',
+  '.TTTtttBWWccccccccccccccccccccccccccccccccccccWWBccCCCC.',
+  '.TTTtttBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWBccCCCC.',
+  '.TTttttBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBccCCCC.',
+  '.TTttttBYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYBccCCCC.',
+  '.TTTtttBWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWBccCCCC.',
+  '.TTTtttBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBccCCCC.',
+  '..TTtttBBWWWWW...TTTTTTWWWWWWYYYYYY...RRRRRWWWWWBBcCCC..',
+  '..TTtttBBWWWWW...TTTTTTWWWWWWYYYYYY...RRRRRWWWWWBBcCCC..',
+  '..tttttBBBBBBB...ttttttBBBBBByyyyyy...rrrrrBBBBBbbcccc..',
+  '...FFFFggggggg...FFFFggggggggFFFFgg...FFFFggggggFFFFF...'
 ];
 const M_GOGGLES=[
   '..KKKKKKKKKK..',
@@ -1598,7 +1728,9 @@ const WPAL=[
   // 2: Vegas dusk rooftop pool party (moody indigo-plum so neons & gold pop!)
   {hex:'#313f63',base:pack(0x31,0x3f,0x63),hi:pack(0x55,0x66,0x91),mid:pack(0x41,0x51,0x78),dark:pack(0x23,0x2d,0x4a),lane:pack(0x31,0x3f,0x63)},
   // 3: Tropical resort lazy river (calm jade-turquoise lagoon)
-  {hex:'#4f9990',base:pack(0x4f,0x99,0x90),hi:pack(0x7e,0xc2,0xb8),mid:pack(0x64,0xad,0xa3),dark:pack(0x3c,0x7d,0x7a),lane:pack(0x4f,0x99,0x90)}
+  {hex:'#4f9990',base:pack(0x4f,0x99,0x90),hi:pack(0x7e,0xc2,0xb8),mid:pack(0x64,0xad,0xa3),dark:pack(0x3c,0x7d,0x7a),lane:pack(0x4f,0x99,0x90)},
+  // 4: Sun-drenched water park wave pool (bright cerulean-turquoise surf!)
+  {hex:'#3a9db8',base:pack(0x3a,0x9d,0xb8),hi:pack(0x94,0xe3,0xf0),mid:pack(0x5c,0xb8,0xcf),dark:pack(0x28,0x74,0x91),lane:pack(0x28,0x74,0x91)}
 ];
 const WCOLS=96,WROWS=214,waterCv=document.createElement('canvas');waterCv.width=WCOLS;waterCv.height=WROWS;
 const waterCtx=waterCv.getContext('2d'),waterImg=waterCtx.createImageData(WCOLS,WROWS),water32=new Uint32Array(waterImg.data.buffer);
@@ -1667,9 +1799,189 @@ function water(startY=0){
     hiR(320,sy*2,4,640-sy*2,'rgba(4,28,44,.20)');
     hiR(316,sy*2,4,640-sy*2,'rgba(4,28,44,.09)');
   }
+  if(pIdx===4){
+    // Subtle rolling horizontal surf shimmer bands across the wave pool
+    for(let i=0;i<5;i++){
+      const by=((i*68+t*44+dist*.25)%340)-16;
+      if(by<sy-4||by>VH)continue;
+      g.globalAlpha=.16;
+      pxR(20,Math.round(by),140,2,'#b8f0f7');
+      pxR(22,Math.round(by)+4,136,2,'#21627a');
+      g.globalAlpha=1;
+    }
+  }
+}
+
+function drawBoogieBoard(x,y,flipY=false,bob=0){
+  const spB=bakeSprite('boogie',M_BOOGIE,{
+    B:'#49a8ff',b:'#1a75d6',d:'#0e4994',
+    k:'#13222e',G:'#9be842',g:'#64b828',w:'#13222e'
+  });
+  drawSpr(spB,Math.round(x),Math.round(y+bob),false,flipY);
+}
+
+function drawWaveRider(o){
+  const x=Math.round(o.x),y=Math.round(o.y+Math.sin(t*4+o.phase)*1.1);
+  const sk=l0Sk(o.sk),hc=l0Hair(o.hc),st=o.fem?l0Suit(o.suit||SUIT):l0Trunk(o.trunk||'#1d3f80');
+  const k=Math.round(Math.sin(t*10+o.phase)*1.2);
+  // Whitewater bow wake directly under front nose of board (pointing down toward player!)
+  g.globalAlpha=.88;
+  pxR(x-7,y+9,14,2,L0.foam);
+  pxR(x-5,y+11,10,1,L0.foamMid);
+  pxDot(x-8,y+8,L0.foam);pxDot(x+7,y+8,L0.foam);
+  g.globalAlpha=1;
+  // Soft cast shadow on wave face
+  g.globalAlpha=.24;
+  pxR(x-7,y-6,15,18,L0.sh);
+  g.globalAlpha=1;
+  // Blue boogie board flipped nose-DOWN so riders surf straight toward the player
+  drawBoogieBoard(x,y,true,0);
+  // Swimmer kicking feet out the curved crescent tail (top of board)
+  g.globalAlpha=.78;
+  pxR(x-4,y-14+k,2,6,sk[1]);pxR(x+2,y-14-k,2,6,sk[1]);
+  pxDot(x-4,y-15+k,L0.foam);pxDot(x+2,y-15-k,L0.foam);
+  g.globalAlpha=1;
+  // Trunks / swimsuit + torso lying belly-down on the boogie board
+  pxR(x-3,y-8,6,4,st[1]);pxR(x-3,y-8,2,4,st[0]);
+  pxR(x-4,y-4,8,6,o.fem?st[1]:sk[1]);
+  pxR(x-4,y-4,2,6,o.fem?st[0]:sk[0]);
+  // Arms reaching forward to grip the front edges of the boogie board
+  pxR(x-6,y+1,2,6,sk[0]);pxR(x+4,y+1,2,6,sk[1]);
+  pxDot(x-6,y+7,sk[0]);pxDot(x+4,y+7,sk[1]);
+  // Head peering forward down the wave!
+  l0Head(x,y+4,sk,hc,{fem:o.fem,age:o.age,shades:o.shades,beard:o.beard});
+  if(o.scared>0)l0Emote(x,y-4,'!');
+}
+
+function drawEmptyBoard(o){
+  const bob=Math.sin(t*2.6+o.phase)*1.3;
+  const x=Math.round(o.x),y=Math.round(o.y+bob);
+  // Gentle water ring shadow around drifting boogie board
+  g.globalAlpha=.24;pxR(x-7,y-9,15,22,L0.sh);g.globalAlpha=1;
+  g.globalAlpha=.45;pxR(x-8,y+9,16,1,L0.foam);pxR(x-6,y-11,12,1,L0.foamMid);g.globalAlpha=1;
+  drawBoogieBoard(x,y,o.flip,0);
+}
+
+function drawWaves(){
+  if(lv!==4||!waves.length)return;
+  for(let wi=0;wi<waves.length;wi++){
+    const w=waves[wi],wy=Math.round(w.y);
+    if(wy<-30||wy>VH+30)continue;
+    const gl=Math.round(w.gapX-w.gapW/2),gr=Math.round(w.gapX+w.gapW/2);
+    // Deep cerulean trough shadow ahead of the rolling wave
+    g.globalAlpha=.26;pxR(18,wy+8,144,10,'#174d66');g.globalAlpha=1;
+    // Rolling turquoise wave face
+    g.globalAlpha=.68;pxR(18,wy-8,144,16,'#3ca4bd');g.globalAlpha=1;
+    g.globalAlpha=.55;pxR(18,wy-4,144,9,'#6cd0e3');g.globalAlpha=1;
+    // Crisp pixelated whitewater foam roller across the crest (softer inside swim-through gap!)
+    for(let x=18;x<162;x+=4){
+      const inGap=x+2>=gl&&x+2<=gr;
+      const pk=Math.round(Math.sin(x*.22+t*6+w.seed)*2);
+      if(inGap){
+        // Clear, calm turquoise swim-through channel with subtle shimmer
+        g.globalAlpha=.42;
+        pxR(x,wy+pk+2,4,2,'#c7f3f7');
+        g.globalAlpha=1;
+      }else{
+        pxR(x,wy-3+pk,4,4,L0.foam);
+        pxR(x,wy+1+pk,4,2,'#b8eaf0');
+        if((x>>2)&1)pxDot(x+1,wy-5+pk,L0.foam);
+      }
+    }
+    // Subtle pulsing guide chevron inside the swim-through gap so players spot it immediately!
+    const gx=Math.round(w.gapX),cy=wy+12+Math.round(Math.sin(t*7)*1.5);
+    g.globalAlpha=.65+Math.sin(t*8)*.25;
+    pxR(gx-4,cy+2,2,1,'#fff199');pxR(gx+3,cy+2,2,1,'#fff199');
+    pxR(gx-2,cy,2,1,'#fff199');pxR(gx+1,cy,2,1,'#fff199');
+    pxR(gx-1,cy-2,3,1,'#fff199');
+    g.globalAlpha=1;
+  }
+}
+
+function waterPark(){
+  // Sunny water park resort deck: warm sandstone pavers + coral & aqua wave-stripe coping!
+  for(const lx of [0,162]){
+    pxR(lx,0,18,VH,'#ead8ba');
+    for(let y=-16;y<VH;y+=16){
+      const yy=Math.round(y+(dist%16));
+      pxR(lx,yy,18,1,'#c7af8a');
+      pxR(lx+((Math.floor(y/16)&1)?6:12),yy,1,16,'#c7af8a');
+      pxDot(lx+4,yy+6,'#f7edd9');
+      // Bright coral & aqua water-park coping stripes along the wave pool edge
+      const cx=lx?162:15;
+      const stripe=Math.floor((y-(dist%16))/16)&1;
+      pxR(cx,yy,3,16,stripe?'#ff785a':'#4ecdc4');
+      pxR(lx?165:14,yy,1,16,'#fff8e7');
+      // Outer safety accent band
+      const ex=lx?177:0;
+      pxR(ex,yy,3,8,'#ffcf4d');pxR(ex,yy+8,3,8,'#4ecdc4');
+    }
+  }
+  const at=b=>Math.round((b+dist)%480-60);
+  const spTow=bakeSprite('tower',M_TOWER,{R:'#e84a43',W:L0.cream[0],w:L0.steel[1],S:L0.sk[0][0],s:L0.sk[0][1],d:L0.sk[0][2]});
+  const spTub=bakeSprite('tubes',M_TUBES,{Y:'#ffe14d',y:'#e69532',R:'#ff6b57',r:'#b83732',B:'#4ecdc4',b:'#298a91',k:L0.ink});
+  const spPal=bakeSprite('palm',M_PALM,{G:'#5fbf65',g:'#318049',T:L0.wood[1],t:L0.wood[2],B:'#e07a5f',b:'#9c4534'});
+  const spUmb=bakeSprite('wp_umb',M_UMBRELLA,{W:L0.cream[0],T:'#ff6b57',t:'#b83732',D:L0.ink,d:L0.steel[1]});
+  const spUmb2=bakeSprite('wp_umb2',M_UMBRELLA,{W:'#ffe14d',T:'#49a8ff',t:'#1a75d6',D:L0.ink,d:L0.steel[1]});
+
+  // 1) Lifeguard high-chair tower on left deck
+  let y=at(10);
+  g.globalAlpha=.22;pxR(2,y+3,14,14,L0.ink);g.globalAlpha=1;
+  drawSpr(spTow,9,y+8);
+
+  // 2) Curving turquoise water-park slide peeking over the right deck
+  y=at(95);
+  pxR(164,y-14,16,32,'#288ba3');
+  pxR(166,y-12,12,28,'#4ecdc4');
+  pxR(168,y-10,8,24,'#94e8f0');
+  pxR(164,y-14,16,3,'#fff8e7');
+  // Animated sparkle running down chute
+  pxDot(172,y-8+Math.round((t*18)%20),L0.foam);
+
+  // 3) Bright inner-tube rental stack + leaning blue/lime boogie boards
+  y=at(185);
+  drawSpr(spTub,9,y+6);
+  // Leaning boogie board rack (mini blue + lime boards!)
+  pxR(166,y-8,5,10,'#1a75d6');pxR(168,y-7,1,8,'#9be842');
+  pxR(172,y-6,5,10,'#49a8ff');pxR(174,y-5,1,8,'#9be842');
+
+  // 4) Red/white & yellow/blue water park umbrellas + waving pennant bunting
+  y=at(265);
+  g.globalAlpha=.22;pxR(164,y+3,14,12,L0.ink);g.globalAlpha=1;
+  drawSpr(spUmb,171,y);
+  drawSpr(spUmb2,9,y+12);
+
+  // 5) Curving coral waterslide peeking over the left deck
+  y=at(345);
+  pxR(0,y-14,16,32,'#c7483c');
+  pxR(2,y-12,12,28,'#ff785a');
+  pxR(4,y-10,8,24,'#ffb09c');
+  pxR(0,y-14,16,3,'#ffe14d');
+  pxDot(8,y-8+Math.round((t*20)%20),L0.cream[0]);
+
+  // 6) Tropical resort palm trees + poolside depth marker pips
+  y=at(410);
+  drawSpr(spPal,171,y+2);
+  drawSpr(spPal,9,y+24);
+
+  // Painted depth markers along coping wall (4FT -> 6FT -> 8FT)
+  for(let i=0;i<3;i++){
+    const dy=Math.round((i*160+dist+70)%480-40);
+    if(dy<0||dy>VH)continue;
+    pxR(1,dy-4,12,9,L0.cream[0]);pxR(1,dy-4,12,1,'#e84a43');pxR(1,dy+4,12,1,'#e84a43');
+    setFont('7px "Press Start 2P",monospace','center');
+    g.fillStyle=L0.ink;g.fillText((4+i*2)+'F',14,(dy+3)*S);
+  }
+  // Festive water park pennant bunting fluttering along top corners
+  for(let i=0;i<6;i++){
+    const fy=Math.round((i*56+dist)%336-8),sw=Math.round(Math.sin(t*5+i));
+    const fc=['#ff6b57','#ffe14d','#4ecdc4','#ff8ca8'][i%4];
+    pxR(16,fy,2+sw,3,fc);pxR(162-sw,fy+16,2+sw,3,fc);
+  }
 }
 
 function deck(){
+  if(lv===4&&state!=='title')return waterPark();
   if(lv===3&&state!=='title')return river();
   if(lv&&state!=='title')return venue();
   // Level 0: 50s/60s outdoor community pool — warm travertine + terracotta breeze-block accents!
@@ -1815,6 +2127,8 @@ function figure(o){
   const x=Math.round(o.x),y=Math.round(o.y),[sk,sd]=SK_SET[o.sk||0],hc=o.hc||'#4a2a18';
   const sR=l0Sk(o.sk),hR=l0Hair(hc);
   if(o.duo)couple(o);
+  else if(o.waveRider)drawWaveRider(o);
+  else if(o.emptyBoard)drawEmptyBoard(o);
   else if(o.syn){
     // 90s synchronized swimmers: crisp angled legs kicking in unison!
     const k=Math.sin(t*3),gap=1+Math.round(Math.abs(k)*3),up=Math.round(k*3);
@@ -1883,7 +2197,7 @@ function figure(o){
 }
 
 function goal(w){
-  const bg=['#93ab95','#c9d6de','#2e1f3d','#8aa385'][lv];
+  const bg=['#93ab95','#c9d6de','#2e1f3d','#8aa385','#ead8ba'][lv];
   R(0,0,VW,w-14,bg);const y=w-64;R(18,y,144,50,bg);
   if(lv===0){
     // Soft sage lawn tufts echoing the reference background
@@ -1946,9 +2260,34 @@ function goal(w){
     pxR(tx-1,ty+3,3,4,L0.suit[2][1]);pxR(tx-2,ty-1,4,4,L0.rose[0]);
     l0Head(tx,ty-3,L0.sk[2],L0.hair[0],{fem:true,hat:true});
   }
+  if(lv===4){
+    // Water park plaza finish line with twin slides & festive pennant flags!
+    for(let i=0;i<10;i++){
+      const fx=26+i*14,fc=['#ff6b57','#ffe14d','#4ecdc4','#49a8ff'][i%4];
+      pxR(fx,y+6,10,4,fc);pxR(fx+2,y+10,6,2,fc);
+    }
+    const spG=bakeSprite('wp_gate',M_WP_GATE,{
+      R:'#ff6b57',r:'#c7483c',W:L0.cream[0],w:'#c9d6de',
+      Y:'#ffe14d',y:'#e69532',T:'#4ecdc4',t:'#288ba3',
+      B:'#1a75d6',b:'#0e4994',C:'#49a8ff',c:'#298a91',
+      F:L0.foam,g:'#b8eaf0'
+    });
+    drawSpr(spG,90,y+30);
+    // Line of arriving field-trip kids in matching yellow camp tees rushing toward the pool!
+    const bounce=Math.round(Math.abs(Math.sin(t*7))*2);
+    for(let i=0;i<3;i++){
+      const kx=28+i*12,ky=y+36+(i&1?bounce:2-bounce);
+      pxR(kx-1,ky+2,3,4,L0.trunk[0][1]);pxR(kx-2,ky-2,4,4,'#ffe14d');
+      l0Head(kx,ky-4,L0.sk[i%L0.sk.length],L0.hair[i%L0.hair.length],{age:'kid',fem:i===1});
+    }
+    const tx=144,ty=y+34;
+    pxR(tx-5,ty-3,4,10,'#1a75d6');pxR(tx-3,ty-2,1,8,'#9be842');
+    pxR(tx-1,ty+2,3,5,L0.trunk[0][1]);pxR(tx-2,ty-2,4,5,'#ff6b57');
+    l0Head(tx,ty-5,L0.sk[2],L0.hair[0],{age:'adult',fem:true,hat:true});
+  }
   setFont('16px "Press Start 2P",monospace','center');
-  g.fillStyle=lv===2?L0.gold[0]:L0.ink;
-  g.fillText(['ICE CREAM','CHANGE ROOM','BAR','BURGERS'][lv],180,(y+(lv===1?5:9)-(lv===0?11:0))*2);
+  g.fillStyle=lv===2?L0.gold[0]:lv===4?'#1a75d6':L0.ink;
+  g.fillText(['ICE CREAM','CHANGE ROOM','BAR','BURGERS','WATER PARK'][lv],180,(y+(lv===1?5:9)-(lv===0||lv===4?11:0))*2);
 }
 
 function venue(){
@@ -2138,21 +2477,23 @@ const LOB_TINT=[
   {R:'#b56c73',r:'#6e5e6c',k:'#385e66'}, // 0: public pool
   {R:'#9e6474',r:'#5e566b',k:'#2f4e60'}, // 1: indoor club
   {R:'#8c526e',r:'#4d3e5e',k:'#232d4a'}, // 2: night party
-  {R:'#ab6a6e',r:'#645c69',k:'#33585c'}  // 3: lazy river
+  {R:'#ab6a6e',r:'#645c69',k:'#33585c'}, // 3: lazy river
+  {R:'#a6606a',r:'#5c506b',k:'#235266'}  // 4: wave pool
 ];
 const LOB_DIVE=[
   {R:'#f0625b',r:'#9c2e48',k:'#233b4a'},
   {R:'#eb5e5e',r:'#912d4b',k:'#1e3647'},
   {R:'#e85869',r:'#8a2549',k:'#1a233d'},
-  {R:'#ed6158',r:'#963046',k:'#1f3a43'}
+  {R:'#ed6158',r:'#963046',k:'#1f3a43'},
+  {R:'#ff6352',r:'#a62d46',k:'#193a4d'}
 ];
-const LOB_CAUSTIC=['#9bd4cd','#88c4d1','#6678a3','#91d1c7'];
+const LOB_CAUSTIC=['#9bd4cd','#88c4d1','#6678a3','#91d1c7','#9ee8f2'];
 const lobFxCv=document.createElement('canvas');lobFxCv.width=12;lobFxCv.height=13;
 const lobFxCtx=lobFxCv.getContext('2d');lobFxCtx.imageSmoothingEnabled=false;
 function drawLobster(o,danger){
   const tx=Math.round(o.x),ty=Math.round(o.y);
   const seed=o.off!==undefined?o.off:o.x;
-  const pIdx=lv&3,pal=danger?LOB_DIVE[pIdx]:LOB_TINT[pIdx];
+  const pIdx=Math.min(lv,LOB_TINT.length-1),pal=danger?LOB_DIVE[pIdx]:LOB_TINT[pIdx];
   const spLob=bakeSprite('lobster_'+pIdx+(danger?'_d':'_s'),M_LOBSTER,pal);
   const w=spLob.width,h=spLob.height;
   // Composite water glaze and drifting caustic light bands strictly inside lobster silhouette
@@ -2225,6 +2566,7 @@ function draw(){
     if(wall>-20){goal(wall);R(10,wall-14,160,14,useL0()?'#ccc1a8':'#e9d9b4');for(let x=10;x<170;x+=10)R(x,wall,10,5,(x/10&1)?(useL0()?L0.ink:'#12324a'):(useL0()?L0.cream[0]:'#fff'));if(lv<3){R(18,wall+5,144,3,'rgba(4,28,44,.26)');R(18,wall+8,144,2,'rgba(4,28,44,.12)')}}
     for(const o of obs)if(o.toy)drawLobster(o,p.dive>0);
     drawRipples();
+    drawWaves();
     for(const i of items){
       if(useL0()){
         const ix=Math.round(i.x),iy=Math.round(i.y);
@@ -2370,6 +2712,11 @@ function draw(){
       g.globalAlpha=1;
     }
     if(freeze)guard(100,'TWEET! Freeze!');
+    if(lv===4&&state==='play'&&waveWarn>0&&Math.sin(t*18)>-.2){
+      R(50,46,80,15,'rgba(255,107,87,.92)');
+      R(50,46,80,1,'#ffe14d');R(50,60,80,1,'#ffe14d');
+      text('v WAVE! v',57,7,'#fff');
+    }
     if(under&&(p.dive>1.8||(t*8&1)))text('SNORKEL '+Math.ceil(p.dive)+'s',56,7,l0?L0.rose[0]:'#ff9ec4');
   }
   if(didShake){g.restore();curFont='';curAlign=''}
@@ -2419,7 +2766,7 @@ function draw(){
     const tierMsg=unlockedTier===3?'Next: Choose any perk!':unlockedTier===2?'Next: Whistle or Goggles':unlockedTier===1?'Next: Whistle perk':'Need '+t1+' rings for perk';
     const tierMsgCol=unlockedTier===3?'#a8e070':unlockedTier===2?'#ffb0c6':unlockedTier===1?'#fff199':'#ff9ec4';
     text(tierMsg,223,5.5,tierMsgCol);
-    text(lv<3?'Tap: next pool':'Tap to replay',246,6.5,'#ffe14d');
+    text(lv<LV.length-1?'Tap: next pool':'Tap to replay',246,6.5,'#ffe14d');
   }
   if(state==='pick'){
     drawMuteBtn();
@@ -2486,7 +2833,7 @@ c.addEventListener('pointerdown',e=>{
     }
     return;
   }
-  if(state!=='play'){audio();if(state==='title'){start(0,true)}else if(t-ended>.8)start(state==='won'?(lv+1)%4:lv);return}
+  if(state!=='play'){audio();if(state==='title'){start(0,true)}else if(t-ended>.8)start(state==='won'?(lv+1)%LV.length:lv);return}
   if(px>=120&&px<=143&&py<32){mute=!mute;return}
   if(px>=144&&py<32){pause();return}
   if(hasWhistle&&px>=WH_BTN.x-4&&px<=WH_BTN.x+WH_BTN.w+4&&py>=WH_BTN.y-4&&py<=WH_BTN.y+WH_BTN.h+4){blowWhistle();return}
@@ -2516,7 +2863,7 @@ addEventListener('keydown',e=>{
     return;
   }
   if(state==='play'&&(e.key===' '||e.key==='w'||e.key==='W')){blowWhistle();return}
-  if((e.key===' '||e.key==='Enter')&&state!=='play'&&state!=='intro'){audio();if(state==='title')start(0,true);else if(t-ended>.8)start(state==='won'?(lv+1)%4:lv)}
+  if((e.key===' '||e.key==='Enter')&&state!=='play'&&state!=='intro'){audio();if(state==='title')start(0,true);else if(t-ended>.8)start(state==='won'?(lv+1)%LV.length:lv)}
 });
 addEventListener('keyup',e=>keys[e.key]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
