@@ -26,16 +26,16 @@ canvas{image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user
 const c=document.getElementById('c'),g=c.getContext('2d');
 g.imageSmoothingEnabled=false;
 const S=2,VW=180,VH=320;
-const keys={},LV=[{n:'Public pool',len:1500,gap:80,lap:.3,back:.3,spd:35},{n:'Indoor club',len:2000,gap:68,lap:.4,back:.35,spd:40},{n:'Night party',len:2400,gap:56,lap:.3,back:.35,spd:46},{n:'Lazy river',len:2600,gap:54,lap:0,back:0,spd:50},{n:'Wave pool',len:2800,gap:76,lap:0,back:0,spd:50}];
+const keys={},LV=[{n:'Public pool',len:1500,gap:80,lap:.3,back:.3,spd:35},{n:'Indoor club',len:2000,gap:68,lap:.4,back:.35,spd:40},{n:'Night party',len:2400,gap:56,lap:.3,back:.35,spd:46},{n:'Lazy river',len:2600,gap:54,lap:0,back:0,spd:50},{n:'Wave pool',len:2800,gap:76,lap:0,back:0,spd:50},{n:'Beach',len:3000,gap:66,lap:0,back:0,spd:48}];
 let it=0;
-const MSG=[['Get ice cream','before it\u2019s gone!'],['Pool\u2019s closing!','Beat the showers!'],['Last call!','One more drink?'],['Lunch time! Get to','the burger shack'],['Field trip coming!','Beat the kids in!']],WIN=['Ice cream!','First to change!','Cheers!','Burger time!','Beat the crowd!'];
+const MSG=[['Get ice cream','before it\u2019s gone!'],['Pool\u2019s closing!','Beat the showers!'],['Last call!','One more drink?'],['Lunch time! Get to','the burger shack'],['Field trip coming!','Beat the kids in!'],['Shark behind you!','Reach the beach!']],WIN=['Ice cream!','First to change!','Cheers!','Burger time!','Beat the crowd!','Safe on the sand!'];
 let LEN=1500,lv=0,gogs=0,fx=[],ripples=[],ac=null,mute=false;
 function beep(f,d=.1,type='square',to=f){if(!ac||mute)return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+d);v.gain.setValueAtTime(.06,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v);v.connect(ac.destination);o.onended=()=>{o.disconnect();v.disconnect()};o.start(n);o.stop(n+d)}
 function splash(x,y,n){while(n--)fx.push({x,y,vx:Math.random()*60-30,vy:Math.random()*60-30,life:.5,max:.5})}
 function ripple(x,y,maxR=14,dur=.7){if(ripples.length<28)ripples.push({x,y,maxR,t:0,dur})}
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
-let rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1,titleLv=0;
-const LEVEL_RINGS=[12,18,27,30,32];
+let rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1,titleLv=0,sharkT=0,sharkRipT=0,sharkX=90,sharkY=294;
+const LEVEL_RINGS=[12,18,27,30,32,36];
 const WH_BTN={x:138,y:276,w:34,h:34};
 const PERKS=[
   {id:'whistle',tier:1,req:'1/3',title:'WHISTLE',sub:'Blow any time',col:'#fff199'},
@@ -44,7 +44,7 @@ const PERKS=[
 ];
 const RING_PTS=100,FULL_HP_PTS=500,NO_PU_PTS=500;
 const REC_KEY='poolDashRecords_v2';
-let records=[null,null,null,null,null],runRec={score:false,rings:false},runScore={ringPts:0,hpPts:0,puPts:0,total:0};
+let records=[null,null,null,null,null,null],runRec={score:false,rings:false},runScore={ringPts:0,hpPts:0,puPts:0,total:0};
 function tierThresholds(tot){return[Math.ceil(tot/3),Math.ceil(tot*2/3),tot]}
 function calcTier(r,tot){if(tot<=0)return 0;const[t1,t2,t3]=tierThresholds(tot);return r>=t3?3:r>=t2?2:r>=t1?1:0}
 function planRings(n){
@@ -93,7 +93,12 @@ function win(){
   const bestRings=cur?Math.max(cur.rings,rings):rings;
   runRec={score:!cur||runScore.total>cur.score,rings:!cur||rings>cur.rings};
   records[lv]={score:bestScore,rings:bestRings};saveRecords();
-  beep(500,.5,'square',1500);
+  if(lv===5){
+    sharkT=0;sharkRipT=0;ripples=[];
+    beep(520,.32,'square',1240);
+    setTimeout(()=>{if(state==='won'&&lv===5)beep(92,.36,'triangle',86)},280);
+    setTimeout(()=>{if(state==='won'&&lv===5)beep(98,.4,'triangle',90)},680);
+  }else beep(500,.5,'square',1500);
 }
 function pause(){if(state==='play'){state='paused';drag=null;dirty=true}}
 addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
@@ -102,7 +107,7 @@ let state='title',p,obs=[],items=[],dist=0,nextRow,nextGog,drag=null,t=0,dirty=t
 function fit(){const s=Math.min(innerWidth/VW,document.body.clientHeight/VH);c.style.width=VW*s+'px';c.style.height=VH*s+'px';dirty=true}
 addEventListener('resize',fit);fit();
 
-function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];waves=[];waveWarn=0;waveWarnFor=0;dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=300;gogs=0;fx=[];ripples=[];p.deep=false;state='play'}
+function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];waves=[];waveWarn=0;waveWarnFor=0;dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=300;gogs=0;fx=[];ripples=[];p.deep=false;sharkT=0;sharkRipT=0;sharkX=90;sharkY=294;state='play'}
 
 const SK_SET=[['#f2b58a','#c98663'],['#d99268','#ab6a44'],['#9c603e','#734124'],['#f7d0b6','#d4a082']];
 const HAIR_SET=['#4a2a18','#6b3a1f','#231712','#c98a3b','#8a3b2a'];
@@ -111,24 +116,25 @@ const SUIT_SET=['#d6336c','#e85d3c','#2bb6cf','#7950f2','#2f9e44'];
 const TRUNK_SET=['#1d3f80','#e8453c','#2f9e44','#f59f00','#6741d9'];
 
 function compact(arr,keep){let w=0;for(let i=0;i<arr.length;i++)if(keep(arr[i]))arr[w++]=arr[i];arr.length=w}
-function setSize(o){const s=o.duo?[42,34]:o.grp?[o.grp*17+2,20]:o.syn?[50,22]:o.line?[46,46]:o.chair?[24,24]:o.dance?[20,22]:o.star?[24,28]:o.waveRider?[18,24]:o.emptyBoard?[16,24]:o.lap||o.back||o.kid?[18,32]:o.bomb?[18,18]:[22,36];o.bw=s[0];o.bh=s[1]}
+function setSize(o){const s=o.duo?[42,34]:o.grp?[o.grp*17+2,20]:o.syn?[50,22]:o.line?[46,46]:o.chair?[24,24]:o.dance?[20,22]:o.star?[24,28]:o.snorkeler?[24,14]:o.beachBall?[16,16]:o.surfBoard?[14,26]:o.waveRider?[18,24]:o.emptyBoard?[16,24]:o.lap||o.back||o.kid?[18,32]:o.bomb?[18,18]:[22,36];o.bw=s[0];o.bh=s[1]}
 function initObs(o){
-  if(o.fem===undefined&&!o.toy&&!o.board&&!o.ladder&&!o.emptyBoard){const k=o.lap?'l':o.back?'b':o.bomb?'c':o.slide?'s':o.waveRider?'w':'f',n=cnt[k]=(cnt[k]||0)+1;o.fem=k==='f'?(n>>1)%2===0:n%2===0;o.star=k==='f'&&n%2===0}
-  if(!o.toy&&!o.board&&!o.ladder&&!o.emptyBoard&&o.sk===undefined){
+  const isProp=o.toy||o.board||o.ladder||o.emptyBoard||o.beachBall||o.surfBoard;
+  if(o.fem===undefined&&!isProp){const k=o.lap?'l':o.back?'b':o.bomb?'c':o.slide?'s':o.waveRider?'w':o.snorkeler?'n':'f',n=cnt[k]=(cnt[k]||0)+1;o.fem=k==='f'?(n>>1)%2===0:n%2===0;o.star=k==='f'&&n%2===0}
+  if(!isProp&&o.sk===undefined){
     const r=Math.random();
     o.sk=Math.random()*SK_SET.length|0;
     o.suit=SUIT_SET[Math.random()*SUIT_SET.length|0];
     o.trunk=TRUNK_SET[Math.random()*TRUNK_SET.length|0];
-    o.age=o.kid?'kid':(!o.lap&&!o.bomb&&!o.waveRider&&r<.22)?'senior':(!o.lap&&!o.bomb&&!o.waveRider&&r<.42)?'kid':'adult';
+    o.age=o.kid?'kid':(!o.lap&&!o.bomb&&!o.waveRider&&!o.snorkeler&&r<.22)?'senior':(!o.lap&&!o.bomb&&!o.waveRider&&!o.snorkeler&&r<.42)?'kid':'adult';
     o.hc=o.age==='senior'?SR_HAIR[Math.random()*SR_HAIR.length|0]:HAIR_SET[Math.random()*HAIR_SET.length|0];
     o.shades=Math.random()<.35;
     o.beard=!o.fem&&o.age!=='kid'&&Math.random()<.28;
     o.bald=!o.fem&&o.age==='senior'&&Math.random()<.45;
-    o.mood=o.kid||o.waveRider?'happy':o.star||o.chair?'sleep':Math.random()<.4?'happy':'chill';
+    o.mood=o.kid||o.waveRider||o.snorkeler?'happy':o.star||o.chair?'sleep':Math.random()<.4?'happy':'chill';
     o.scared=0;
   }
   if(!o.th){o.th=1;
-    if(!o.toy&&!o.board&&!o.bomb&&!o.slide&&!o.ladder&&!o.waveRider&&!o.emptyBoard&&lv){
+    if(!isProp&&!o.bomb&&!o.slide&&!o.waveRider&&!o.snorkeler&&lv){
       if(lv===1&&!o.lap){const n=3;Object.assign(o,{grp:n,preg:Math.random()<.5,back:false,star:false,age:o.preg?'adult':'senior',w:n*17,h:16,x:n*8+28+Math.random()*(124-n*16)});if(Math.random()<.35)Object.assign(o,{grp:0,syn:true,w:46,h:18})}
       if(lv===2){const chair=Math.random()<.5;Object.assign(o,{lap:false,star:false,chair,dance:!chair,back:chair,vx:Math.random()<.5?-10:10,w:18,h:18,age:'adult',mood:chair?'sleep':'party'});if(Math.random()<.4)Object.assign(o,{chair:false,dance:true,back:false,line:4,w:40,h:40,x:48+Math.random()*84})}
     }
@@ -206,6 +212,27 @@ function spawn(){
       if(ringRows.has(rowIdx))items.push({ring:true,x:30+Math.random()*120,y:y-L.gap*.35});
       rowIdx++;nextRow+=L.gap;continue;
     }
+    if(lv===5){
+      // Beach cove obstacles: submerged stingrays, horizontal snorkelers, beach balls, donuts & drifting surfboards
+      if(Math.random()<.64)obs.push({toy:true,stingray:true,x:32+Math.random()*116,y:y-L.gap*.35,w:16,h:10,vx:(Math.random()<.5?-1:1)*(8+Math.random()*9),phase:Math.random()*6.28});
+      const br=Math.random();
+      if(br<.34){
+        obs.push({snorkeler:true,th:1,x:34+Math.random()*112,y,w:22,h:12,vx:(Math.random()<.5?-1:1)*(14+Math.random()*8),phase:Math.random()*6.28});
+      }else if(br<.62){
+        obs.push({beachBall:true,th:1,x:30+Math.random()*120,y,w:14,h:14,vx:(Math.random()<.5?-1:1)*(8+Math.random()*7),spin:Math.random()*6.28,alt:Math.random()<.5});
+      }else if(br<.86){
+        obs.push({th:1,x:32+Math.random()*116,y,w:20,h:20,col:Math.random()<.5?'#ff6fa8':'#ffb02e'});
+      }else{
+        obs.push({surfBoard:true,th:1,x:32+Math.random()*116,y,w:12,h:24,vx:(Math.random()<.5?-1:1)*(5+Math.random()*6),flip:Math.random()<.5,phase:Math.random()*6.28,alt:Math.random()<.5});
+      }
+      if(Math.random()<.28){
+        const sy=y-L.gap*.48;
+        if(Math.random()<.55)obs.push({beachBall:true,th:1,x:30+Math.random()*120,y:sy,w:14,h:14,vx:(Math.random()<.5?-1:1)*(8+Math.random()*7),spin:Math.random()*6.28,alt:Math.random()<.5});
+        else obs.push({snorkeler:true,th:1,x:34+Math.random()*112,y:sy,w:22,h:12,vx:(Math.random()<.5?-1:1)*(13+Math.random()*8),phase:Math.random()*6.28});
+      }
+      if(ringRows.has(rowIdx))items.push({ring:true,x:32+Math.random()*116,y:y-L.gap*.35});
+      rowIdx++;nextRow+=L.gap;continue;
+    }
     if(Math.random()<.35)obs.push({toy:true,x:28+Math.random()*124,y:y-L.gap/2,w:8,h:8});
     obs.push(r>1-L.back?{back:true,x:30+Math.random()*120,y,w:12,h:22,vx:Math.random()<.5?-24:24}:lap?{lap:true,x:[36,72,108,144][Math.random()*4|0],y,w:10,h:24}
                :{x:28+Math.random()*124,y,w:20,h:20,col:Math.random()<.5?'#ff6fa8':'#ffb02e'});
@@ -255,7 +282,7 @@ function spawn(){
     const sLad=nextSl%320;if(sLad<54||sLad>266)nextSl+=60;
     if(nextSl<LEN-150){const side=Math.random()<.5?-1:1;obs.push({slide:true,side,x:90+side*80,y:250-(nextSl-dist),w:0,h:0});nextSl+=380}
   }
-  if(dist+340>nextLad&&nextLad<LEN-120){
+  if(lv!==5&&dist+340>nextLad&&nextLad<LEN-120){
     const ly=250-(nextLad-dist);
     if(lv===3){
       const side=Math.random()<.5?-1:1,rc=mid(dist+250-ly),loff=side*38;
@@ -294,7 +321,16 @@ function update(dt){
   compact(ripples,r=>r.t<r.dur);
   for(let i=0;i<popups.length;i++){const q=popups[i];q.y-=18*dt;q.life-=dt}
   compact(popups,q=>q.life>0);
-  if(state==='intro'){it+=dt;dist=(LEN-80)*Math.max(0,Math.min(1,1-(it-1.6)/2));if(it>=3.6){dist=0;if(unlockedTier>0)enterPick();else state='play'}return}
+  if(state==='intro'){it+=dt;dist=(LEN-80)*Math.max(0,Math.min(1,1-(it-1.6)/2));if(lv===5)sharkT+=dt;if(it>=3.6){dist=0;if(unlockedTier>0)enterPick();else state='play'}return}
+  if(state==='won'&&lv===5){
+    sharkT+=dt;sharkRipT+=dt;
+    if(sharkRipT>.2){
+      sharkRipT=0;
+      const sx=90+Math.sin(sharkT*.85)*56,sy=100+Math.sin(sharkT*1.7)*5;
+      ripple(sx,sy,10,.6);
+    }
+    return;
+  }
   if(state!=='play')return;
   let dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(drag?drag.dx||0:0);
   let dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)+(drag?drag.dy||0:0);
@@ -311,6 +347,20 @@ function update(dt){
   p.x=Math.max(26,Math.min(154,p.x));p.y=Math.max(120,Math.min(290,p.y));
   const speed=LV[lv].spd+(250-p.y)*.15;
   dist+=speed*dt;
+  if(lv===5){
+    // Chasing shark steadily tracks the player through the deep water behind them!
+    sharkT+=dt;sharkRipT+=dt;
+    sharkX+=(p.x-sharkX)*Math.min(1,dt*2.4);
+    const goalY=Math.min(308,p.y+44-(p.tired?9:0)-(p.hurt>0?11:0));
+    const wallY=250-(LEN-dist)-12;
+    const minOffShore=wallY>-20?wallY+30:0;
+    const targetY=Math.max(goalY,minOffShore);
+    sharkY+=(targetY-sharkY)*Math.min(1,dt*3.2);
+    if(sharkRipT>.22){
+      sharkRipT=0;
+      ripple(sharkX,sharkY+4,9,.55);
+    }
+  }
   const wasDiving=p.dive>0;
   p.hurt=Math.max(0,p.hurt-dt);p.dive=Math.max(0,p.dive-dt);
   if(p.dive>0){const sec=Math.ceil(p.dive);if(sec<=2&&sec<lastDiveSec)beep(680,.06,'sine',520);lastDiveSec=sec}
@@ -339,9 +389,21 @@ function update(dt){
     if(o.waveRider){
       o.x=o.baseX+Math.sin(t*2.4+o.phase)*1.3;
     }
-    if(o.emptyBoard){
+    if(o.emptyBoard||o.surfBoard){
       o.x+=o.vx*m;
       if(o.x<28||o.x>152){o.vx*=-1;o.x=Math.max(28,Math.min(152,o.x))}
+    }
+    if(o.snorkeler){
+      o.x+=o.vx*m;
+      if(o.x<30||o.x>150){o.vx*=-1;o.x=Math.max(30,Math.min(150,o.x))}
+    }
+    if(o.beachBall){
+      o.x+=o.vx*m;
+      if(o.x<27||o.x>153){o.vx*=-1;o.x=Math.max(27,Math.min(153,o.x))}
+    }
+    if(o.stingray){
+      o.x+=o.vx*m;
+      if(o.x<30||o.x>150){o.vx*=-1;o.x=Math.max(30,Math.min(150,o.x))}
     }
     if(o.scared>0)o.scared=Math.max(0,o.scared-dt);
     if(o.back){o.x+=o.vx*m;if(o.x<28||o.x>152){o.vx*=-1;o.x=Math.max(28,Math.min(152,o.x))}}
@@ -349,19 +411,23 @@ function update(dt){
     if(o.board)continue;
     if(o.slide){if(!o.used&&o.y>130&&m){o.used=true;const kid={kid:true,fem:o.fem,x:90+o.side*66,y:o.y+8,w:10,h:12,vx:-o.side*30};initObs(kid);obs.push(kid);splash(90+o.side*66,o.y+8,10);ripple(90+o.side*66,o.y+8,18,.75);beep(700,.3,'sine',250)}continue}
     if(o.bomb&&o.timer>0){if(o.y>150){o.timer-=m;if(o.timer<=0){splash(o.x,o.y,30);ripple(o.x,o.y,26,.9);shake=Math.max(shake,.15);beep(120,.3,'sawtooth',50);for(let k=0;k<obs.length;k++){const q=obs[k];if(q!==o&&!q.toy&&!q.board&&!q.ladder&&Math.hypot(q.x-o.x,q.y-o.y)<52)q.scared=1.2}}}if(o.timer>0)continue}
-    if(!o.toy&&!o.ladder&&!o.slide&&!o.emptyBoard&&Math.abs(o.x-p.x)<26&&Math.abs(o.y-p.y)<26&&p.dive<=0)o.scared=Math.max(o.scared||0,.45);
+    if(!o.toy&&!o.ladder&&!o.slide&&!o.emptyBoard&&!o.beachBall&&!o.surfBoard&&Math.abs(o.x-p.x)<26&&Math.abs(o.y-p.y)<26&&p.dive<=0)o.scared=Math.max(o.scared||0,.45);
     const safe=o.ladder||o.syn?false:o.toy?!(p.dive>0):p.dive>0;
     // Forgiving shape-accurate hitboxes (smaller than sprite bounds to favor the player)
     const ox=Math.abs(o.x-p.x),oy=Math.abs(o.y-p.y);
     let hit;
-    if(o.toy)hit=Math.hypot(ox,oy)<7;
+    if(o.stingray)hit=ox<9.5&&oy<6;
+    else if(o.toy)hit=Math.hypot(ox,oy)<7;
+    else if(o.snorkeler)hit=ox<10&&oy<6.5;
+    else if(o.beachBall)hit=Math.hypot(ox,oy)<8;
+    else if(o.surfBoard)hit=ox<6.5&&oy<11;
     else if(o.waveRider)hit=ox<8.5&&oy<11.5;
     else if(o.emptyBoard)hit=ox<7.5&&oy<10;
     else if(o.line||o.chair||(!o.lap&&!o.back&&!o.kid&&!o.grp&&!o.syn&&!o.duo&&!o.star&&!o.ladder&&!o.bomb))hit=Math.hypot(ox,oy)<(o.w*.42+3.5);
     else hit=ox<(o.w*.84+6)/2 && oy<(o.h*.84+11)/2;
     if(hit && !safe && !p.hurt){
       shake=.35;hitstop=.09;hitFx={x:(p.x+o.x)/2,y:(p.y+o.y)/2};
-      if(!o.ladder&&!o.emptyBoard)o.scared=1.5;
+      if(!o.ladder&&!o.emptyBoard&&!o.beachBall&&!o.surfBoard)o.scared=1.5;
       try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
       splash(p.x,p.y,14);ripple(p.x,p.y,16,.6);beep(180,.25,'sawtooth',60);
       if(p.hp===maxHp){scoreFlash=.45;addPop(p.x,p.y-16,'-500 HP','#ff9b96')}
@@ -874,6 +940,177 @@ const M_LOBSTER=[
   '....rRRr....',
   '...RrRRrR...',
   '..rr.rr.rr..'
+];
+// Submerged stingray (18x12) — two undulating wing-flap frames + slender whip tail
+const M_STINGRAY_A=[
+  '........BB........',
+  '......BBBBbb......',
+  '....BBBBsBBBbb....',
+  '..BBBBeBBBBBeBbb..',
+  '.BBBBBsBBBBsBBBbb.',
+  'BBBBBBBBBBBBBBbbbb',
+  '..bbbBBBBBBBBbbb..',
+  '....bbbbBBbbbb....',
+  '.......bBBb.......',
+  '........bb........',
+  '.........b........',
+  '..........k.......'
+];
+const M_STINGRAY_B=[
+  '........BB........',
+  '......BBBBbb......',
+  '....BBBBsBBBbb....',
+  '...BBBeBBBBBeBb...',
+  '..BBBBsBBBBsBBbb..',
+  '.BBBBBBBBBBBBBbbb.',
+  '..bbbBBBBBBBBbbb..',
+  '....bbbbBBbbbb....',
+  '.......bBBb.......',
+  '........bb........',
+  '.......b..........',
+  '......k...........'
+];
+// Horizontal beach snorkeler (22x12) facing RIGHT — mask, snorkel tube & kicking fins
+const M_SNORKELER_A=[
+  '...............QQ.....',
+  '...............Qq.....',
+  '...............q..HHh.',
+  '..FF..........SS.HSSdh',
+  '.fFF.ss..TTTTSSSSSWWK.',
+  '..ffssSSTTTTTSSssSGGK.',
+  '....ssSSTTTTTSSssSSd..',
+  '.fFF..ss.tttt..ss..S..',
+  '..FF..s.........SS.S..',
+  '..................F...',
+  '......................',
+  '......................'
+];
+const M_SNORKELER_B=[
+  '...............QQ.....',
+  '...............Qq.....',
+  '...............q..HHh.',
+  '......SS......SS.HSSdh',
+  '..FFssSSTTTTTSSSSSWWK.',
+  '.fFFssSSTTTTTSSssSGGK.',
+  '..ff.ss..TTTTSSssSSd..',
+  '....ss...tttt...SS....',
+  '.fFF..............S...',
+  '..FF..............F...',
+  '......................',
+  '......................'
+];
+// Floating multi-panel beach ball (14x14)
+const M_BEACH_BALL=[
+  '....WWWRRR....',
+  '..WWWWWRRRRR..',
+  '.WWWWWWRRRRRR.',
+  '.WWWBBWWRRRYY.',
+  'WWBBBBWWRRYYYY',
+  'BBBBBBWWYYYYYY',
+  'BBBBBBCCYYYYYY',
+  'bbbbBBCCYYYYyy',
+  'bbbbGGWWYYyyyy',
+  '.bbGGGWWGGyyy.',
+  '.bbGGGGGGGyy..',
+  '..bbGGGGGgy...',
+  '...bbbbgggy...',
+  '.....gggg.....'
+];
+// Drifting fiberglass surfboard (12x24) with center stringer & retro stripes
+const M_SURFBOARD=[
+  '.....WW.....',
+  '....WWWW....',
+  '...WWTWWW...',
+  '...WWTWWW...',
+  '..RRRTWWWW..',
+  '..RRRTWWWW..',
+  '..RRRTWWWW..',
+  '..WWWTWWWW..',
+  '.WWWWTWWWWW.',
+  '.WWWWTWWWWw.',
+  '.TTTtTttttw.',
+  '.TTTtTttttw.',
+  '.WWWWTWWWWw.',
+  '.WWWWTWWWWw.',
+  '.WWWWTWWWWw.',
+  '.RRRtTWWWWw.',
+  '.RRRtTWWWWw.',
+  '.WWWWTWWWWw.',
+  '..WWWTWWWw..',
+  '..WWWTWWWw..',
+  '...wwTwww...',
+  '...wwtwww...',
+  '....wwww....',
+  '.....ww.....'
+];
+// Sandcastle with battlements & red warning pennant (16x12)
+const M_SANDCASTLE=[
+  '.......R........',
+  '.......RRr......',
+  '.......K........',
+  '.S.S...S...S.S..',
+  '.SSS..SSS..SSS..',
+  '.SsSssSsSssSsS..',
+  '.SSSSsSSSsSSSS..',
+  '.SSSsSdddsSSSS..',
+  '.SSSsSdddsSSSS..',
+  '.sssssssssssss..',
+  'ssssssdddssssss.',
+  '................'
+];
+// Coral starfish resting on sand (9x9)
+const M_STARFISH=[
+  '....R....',
+  '....R....',
+  '..rRWRr..',
+  'RRRWWRRRR',
+  '.rRRRRRr.',
+  '..rRRRr..',
+  '.rRr.rRr.',
+  '.rr...rr.',
+  '.........'
+];
+// Scalloped seashell (7x5)
+const M_SHELL=[
+  '.WWWWW.',
+  'WpWpWpW',
+  'WWpWpWW',
+  '.ppppp.',
+  '..PPP..'
+];
+// Wooden beach lifeguard tower with red shark-warning flag (16x18)
+const M_BEACH_TOWER=[
+  '............RRR.',
+  '............RRr.',
+  '..WWWWWWWWW.K...',
+  '.WWWWWWWWWWwK...',
+  '..WWWWWWWWWwK...',
+  '..W.RRrrRR.wK...',
+  '..W.RRrrRR.w....',
+  '..BbbbbbbbBB....',
+  '..B.w....w.B....',
+  '..BBBBBBBBBB....',
+  '..B.w....w.B....',
+  '..B.w....w.B....',
+  '..BBBBBBBBBB....',
+  '..b........b....',
+  '.bb........bb...',
+  '.bb........bb...',
+  '................',
+  '................'
+];
+// Red-and-white floating shark warning buoy (10x10)
+const M_BUOY=[
+  '....KK....',
+  '...RRRR...',
+  '..RWWWWr..',
+  '.RRWWWWrr.',
+  '.RWWKKWWr.',
+  '.RRRRRRRR.',
+  '.rRRRRRRr.',
+  '..rrrrrr..',
+  '.fFFFFFFf.',
+  '..ffffff..'
 ];
 // Iconic blue boogie board with neon lime-green center logo stripe & crescent tail (16x24)
 const M_BOOGIE=[
@@ -1730,7 +1967,9 @@ const WPAL=[
   // 3: Tropical resort lazy river (calm jade-turquoise lagoon)
   {hex:'#4f9990',base:pack(0x4f,0x99,0x90),hi:pack(0x7e,0xc2,0xb8),mid:pack(0x64,0xad,0xa3),dark:pack(0x3c,0x7d,0x7a),lane:pack(0x4f,0x99,0x90)},
   // 4: Sun-drenched water park wave pool (bright cerulean-turquoise surf!)
-  {hex:'#3a9db8',base:pack(0x3a,0x9d,0xb8),hi:pack(0x94,0xe3,0xf0),mid:pack(0x5c,0xb8,0xcf),dark:pack(0x28,0x74,0x91),lane:pack(0x28,0x74,0x91)}
+  {hex:'#3a9db8',base:pack(0x3a,0x9d,0xb8),hi:pack(0x94,0xe3,0xf0),mid:pack(0x5c,0xb8,0xcf),dark:pack(0x28,0x74,0x91),lane:pack(0x28,0x74,0x91)},
+  // 5: Sunny beach cove (clear coastal turquoise shading to ocean blue)
+  {hex:'#3493a8',base:pack(0x34,0x93,0xa8),hi:pack(0x88,0xd9,0xe3),mid:pack(0x52,0xb0,0xc2),dark:pack(0x21,0x6c,0x85),lane:pack(0x21,0x6c,0x85)}
 ];
 const WCOLS=96,WROWS=214,waterCv=document.createElement('canvas');waterCv.width=WCOLS;waterCv.height=WROWS;
 const waterCtx=waterCv.getContext('2d'),waterImg=waterCtx.createImageData(WCOLS,WROWS),water32=new Uint32Array(waterImg.data.buffer);
@@ -1763,10 +2002,30 @@ function drawRipples(){
   g.globalAlpha=1;
 }
 
+function mixRGB(a,b,q){
+  const r=(a[0]+(b[0]-a[0])*q)|0,gr=(a[1]+(b[1]-a[1])*q)|0,bl=(a[2]+(b[2]-a[2])*q)|0;
+  return [r,gr,bl];
+}
+function rgbHex(c){return '#'+((1<<24)|(c[0]<<16)|(c[1]<<8)|c[2]).toString(16).slice(1)}
+function beachDepthAt(y){
+  // Start in deep dark ocean blue (1.0) -> lighten smoothly to bright shallow aqua (0.0) at the beach!
+  if(state==='title')return Math.max(0,Math.min(1,(y+10)/310));
+  if(state==='won')return Math.max(0,Math.min(1,(y-48)/220));
+  return Math.max(0,Math.min(1,1-(dist+260-y)/(LEN+120)));
+}
+function beachPal(q){
+  const base=mixRGB([0x56,0xc2,0xc2],[0x14,0x4b,0x6e],q);
+  const hi=mixRGB([0xa6,0xee,0xe9],[0x3e,0x82,0xa6],q);
+  const mid=mixRGB([0x75,0xd6,0xd4],[0x21,0x62,0x87],q);
+  const dark=mixRGB([0x39,0x9f,0xad],[0x0c,0x31,0x4a],q);
+  return {base:pack(base[0],base[1],base[2]),hi:pack(hi[0],hi[1],hi[2]),mid:pack(mid[0],mid[1],mid[2]),dark:pack(dark[0],dark[1],dark[2]),hex:rgbHex(base),hiHex:rgbHex(hi)};
+}
 function water(startY=0){
-  const pIdx=state==='title'?0:lv,pal=WPAL[pIdx],sy=Math.max(0,startY|0);
-  if(sy>0){R(0,0,VW,sy,pal.hex)}
-  const off=dist|0,t08=t*.8,isRiver=pIdx===3,hasLanes=pIdx<2;
+  const pIdx=state==='title'?(titleLv===5?5:0):lv,pal=WPAL[pIdx],sy=Math.max(0,startY|0);
+  const isRiver=pIdx===3,isBeach=pIdx===5,hasLanes=pIdx<2;
+  const topHex=isBeach?beachPal(beachDepthAt(0)).hex:pal.hex;
+  if(sy>0){R(0,0,VW,sy,topHex)}
+  const off=dist|0,t08=t*.8;
   const wallY=state!=='title'?250-(LEN-dist)-12:-20;
   for(let cx=0;cx<WCOLS;cx++)wx1[cx]=SIN_LUT[((wxBase[cx]-t08)*SIN_K|0)&1023]*2;
   const r0=Math.max(0,Math.floor(sy/1.5));
@@ -1775,12 +2034,14 @@ function water(startY=0){
     for(let ry=r0;ry<WROWS;ry++){
       const y=ry*1.5,w=y-off,sw=SIN_LUT[((w*.07+t)*SIN_K|0)&1023]*2,w13=w*.13,rowOff=ry*WCOLS;
       const inT=hasLanes&&wallY>-20&&y>wallY+18&&y<=wallY+22;
+      let rb=wBase,rh=wHi,rm=wMid,rd=wDark;
+      if(isBeach){const bp=beachPal(beachDepthAt(y));rb=bp.base;rh=bp.hi;rm=bp.mid;rd=bp.dark}
       let c0=0,c1=WCOLS;
       if(isRiver){const c=mid(dist+250-y);c0=Math.max(0,((c-62)/1.5)|0);c1=Math.min(WCOLS,(((c+26)/1.5)|0)+2)}
       for(let cx=c0;cx<c1;cx++){
         const v=SIN_LUT[((wx0[cx]+sw)*SIN_K|0)&1023]+SIN_LUT[((w13+wx1[cx])*SIN_K|0)&1023];
-        let col=v<0.15&&v>-0.15?wHi:v<0.34&&v>-0.34?wMid:v<-1.3?wDark:wBase;
-        if(hasLanes&&(col===wBase||col===wDark)){
+        let col=v<0.15&&v>-0.15?rh:v<0.34&&v>-0.34?rm:v<-1.3?rd:rb;
+        if(hasLanes&&(col===rb||col===rd)){
           if(isLaneCol[cx]&&(y>wallY+20||wallY<=-20))col=wLane;
           else if(inT&&cx>=6&&cx<=90){const m=(cx-12)%24;if(m>=-4&&m<=4||m>=20)col=wLane}
         }
@@ -1788,11 +2049,20 @@ function water(startY=0){
       }
     }
     waterCtx.putImageData(waterImg,0,0,0,r0,WCOLS,WROWS-r0);
-    hiR(0,sy*2,36,640-sy*2,pal.hex);hiR(324,sy*2,36,640-sy*2,pal.hex);
+    if(isBeach){
+      // Smoothly tint the outer water edges to match each depth band
+      for(let sy2=sy;sy2<VH;sy2+=16){
+        const bp=beachPal(beachDepthAt(sy2+8));
+        pxR(0,sy2,18,16,bp.hex);pxR(162,sy2,18,16,bp.hex);
+      }
+      g.globalAlpha=.14;pxR(0,sy,16,VH-sy,'#092536');pxR(164,sy,16,VH-sy,'#092536');g.globalAlpha=1;
+    }else{
+      hiR(0,sy*2,36,640-sy*2,pal.hex);hiR(324,sy*2,36,640-sy*2,pal.hex);
+    }
     g.imageSmoothingEnabled=false;
     g.drawImage(waterCv,0,r0,WCOLS,WROWS-r0,36,r0*3,288,(WROWS-r0)*3);
   }
-  if(!isRiver){
+  if(!isRiver&&!isBeach){
     hiR(36,sy*2,4,640-sy*2,'rgba(4,28,44,.26)');
     hiR(40,sy*2,4,640-sy*2,'rgba(4,28,44,.14)');
     hiR(44,sy*2,4,640-sy*2,'rgba(4,28,44,.06)');
@@ -1807,6 +2077,17 @@ function water(startY=0){
       g.globalAlpha=.16;
       pxR(20,Math.round(by),140,2,'#b8f0f7');
       pxR(22,Math.round(by)+4,136,2,'#21627a');
+      g.globalAlpha=1;
+    }
+  }
+  if(isBeach){
+    // Soft coastal swell glints across the open water (quieter in deep blue)
+    for(let i=0;i<4;i++){
+      const by=((i*84+t*18+dist*.18)%340)-14;
+      if(by<sy-4||by>VH)continue;
+      const bp=beachPal(beachDepthAt(by));
+      g.globalAlpha=.16;
+      pxR(24,Math.round(by),132,1,bp.hiHex);
       g.globalAlpha=1;
     }
   }
@@ -1980,7 +2261,32 @@ function waterPark(){
   }
 }
 
+function beach(hideBuoys=false){
+  if(hideBuoys)return;
+  const spBuoy=bakeSprite('buoy',M_BUOY,{K:L0.ink,R:'#e84a43',r:'#9c2e48',W:L0.cream[0],F:L0.foam,f:'#bce8ed'});
+  const wallY=state!=='title'?250-(LEN-dist)-12:-20;
+  const ropeStart=wallY>-20?Math.max(0,Math.round(wallY+4)):-16;
+  // Open-ocean floating safety buoy lines on BOTH left & right edges stretching out to deep water!
+  for(const rx of [16,164]){
+    for(let y0=-16;y0<VH;y0+=8){
+      const yy=Math.round(y0+(dist%8));
+      if(yy<ropeStart)continue;
+      const sw=Math.round(Math.sin(t*2.4+y0*.08+(rx>90?1.2:0)));
+      pxR(rx+sw,yy,1,8,'#e69532');
+      if(((Math.floor((y0-(dist%8))/8))&3)===2)pxR(rx-1+sw,yy+2,3,2,'#ffe14d');
+    }
+    for(let i=0;i<4;i++){
+      const by=Math.round((i*96+dist+24)%384-32);
+      if(by<ropeStart+4||by>VH+12)continue;
+      const bob=Math.round(Math.sin(t*3+i*1.7+(rx>90?.8:0))*1.2);
+      g.globalAlpha=.24;pxR(rx-4,by+3,9,4,'#0d2636');g.globalAlpha=1;
+      drawSpr(spBuoy,rx,by+bob);
+    }
+  }
+}
+
 function deck(){
+  if(lv===5&&state!=='title')return beach(state==='won');
   if(lv===4&&state!=='title')return waterPark();
   if(lv===3&&state!=='title')return river();
   if(lv&&state!=='title')return venue();
@@ -2123,10 +2429,63 @@ function slide(o){
   }
 }
 
+function drawSnorkeler(o){
+  const flip=o.vx<0;
+  const x=Math.round(o.x),y=Math.round(o.y+Math.sin(t*2.6+o.phase)*1.0);
+  const frame=Math.sin(t*7+o.phase)>=0?'A':'B';
+  const sk=l0Sk(o.sk),hc=l0Hair(o.hc),st=o.fem?l0Suit(o.suit||SUIT):l0Trunk(o.trunk||'#1d3f80');
+  // Soft water shadow underneath horizontal snorkeler
+  g.globalAlpha=.22;pxR(x-9,y+2,18,5,L0.sh);g.globalAlpha=1;
+  const pal={
+    Q:L0.gold[0],q:L0.gold[1],
+    H:hc[1],h:hc[2],
+    S:sk[0],s:sk[1],d:sk[2],
+    T:st[0],t:st[1],
+    K:L0.ink,G:'#7fe3dc',W:L0.cream[0],
+    F:L0.sage[0],f:L0.sage[2]
+  };
+  const sp=bakeSprite(`snorkeler_${frame}_${o.sk}_${o.fem}_${o.suit}_${o.trunk}_${o.hc}`,frame==='A'?M_SNORKELER_A:M_SNORKELER_B,pal);
+  drawSpr(sp,x,y,flip,false);
+  // Subtle wake foam behind kicking fins
+  const wakeX=flip?x+11:x-12;
+  if(Math.sin(t*9+o.phase)>-.2)pxDot(wakeX,y+Math.round(Math.sin(t*12)),L0.foam);
+  if(Math.sin(t*8+o.phase+1)>.3)pxDot(x+(flip?-5:5),y-6,L0.foam);
+  if(o.scared>0)l0Emote(x,y-10,'!');
+}
+
+function drawBeachBall(o){
+  const bob=Math.sin(t*3.1+o.spin)*1.2;
+  const x=Math.round(o.x),y=Math.round(o.y+bob);
+  g.globalAlpha=.22;pxR(x-6,y+5,12,3,L0.sh);g.globalAlpha=1;
+  const pal=o.alt
+    ?{W:L0.cream[0],R:'#ff6fa8',r:'#b53b6e',B:'#4ecdc4',b:'#267d82',Y:'#ffe14d',y:'#c98f1e',G:'#7950f2',g:'#4a2e99',C:L0.cream[0]}
+    :{W:L0.cream[0],R:'#ff6b57',r:'#b83732',B:'#49a8ff',b:'#1a75d6',Y:'#ffe14d',y:'#c98f1e',G:'#5fbf65',g:'#2c7844',C:L0.cream[0]};
+  const sp=bakeSprite('bball_'+(o.alt?'2':'1'),M_BEACH_BALL,pal);
+  // Flip slowly back and forth as it rolls gently on waves
+  const flip=Math.sin(t*1.8+o.spin)>0;
+  drawSpr(sp,x,y,flip,false);
+  pxR(x-5,y+7,10,1,L0.foamMid);
+}
+
+function drawSurfBoard(o){
+  const bob=Math.sin(t*2.4+o.phase)*1.2;
+  const x=Math.round(o.x),y=Math.round(o.y+bob);
+  g.globalAlpha=.22;pxR(x-5,y-9,11,22,L0.sh);g.globalAlpha=1;
+  g.globalAlpha=.42;pxR(x-6,y+10,12,1,L0.foam);g.globalAlpha=1;
+  const pal=o.alt
+    ?{W:L0.cream[0],w:'#c9d6de',T:L0.wood[1],t:L0.wood[2],R:'#49a8ff'}
+    :{W:L0.cream[0],w:'#c9d6de',T:L0.wood[1],t:L0.wood[2],R:'#ff6b57'};
+  const sp=bakeSprite('surf_'+(o.alt?'2':'1'),M_SURFBOARD,pal);
+  drawSpr(sp,x,y,false,o.flip);
+}
+
 function figure(o){
   const x=Math.round(o.x),y=Math.round(o.y),[sk,sd]=SK_SET[o.sk||0],hc=o.hc||'#4a2a18';
   const sR=l0Sk(o.sk),hR=l0Hair(hc);
   if(o.duo)couple(o);
+  else if(o.snorkeler)drawSnorkeler(o);
+  else if(o.beachBall)drawBeachBall(o);
+  else if(o.surfBoard)drawSurfBoard(o);
   else if(o.waveRider)drawWaveRider(o);
   else if(o.emptyBoard)drawEmptyBoard(o);
   else if(o.syn){
@@ -2196,7 +2555,236 @@ function figure(o){
   else if(!o.toy&&!o.slide&&!o.board&&!o.ladder)(o.star?star:floaty)(o);
 }
 
+function drawFloatingDock(cx,cy,showPlayer=false){
+  const bob=Math.round(Math.sin(t*2)*1);
+  const x=Math.round(cx),y=Math.round(cy+bob);
+  const dw=64,dh=30,lx=x-dw/2,ty=y-dh/2;
+  // Gentle whitewater lapping ripples hugging the floating dock
+  const rOff=Math.round(Math.sin(t*3)*1);
+  g.globalAlpha=.48;
+  pxR(lx-3-rOff,ty-2,dw+6+rOff*2,1,L0.foam);
+  pxR(lx-3-rOff,ty+dh+2,dw+6+rOff*2,1,L0.foam);
+  pxR(lx-3,ty+2,1,dh-4,L0.foamMid);
+  pxR(lx+dw+2,ty+2,1,dh-4,L0.foamMid);
+  g.globalAlpha=1;
+  // Water cast shadow beneath dock
+  g.globalAlpha=.28;pxR(lx+2,ty+4,dw,dh+1,'#0d3447');g.globalAlpha=1;
+  // Four buoyant white corner pontoon floats
+  for(const [fx,fy] of [[lx-3,ty+1],[lx+dw-3,ty+1],[lx-3,ty+dh-7],[lx+dw-3,ty+dh-7]]){
+    pxR(fx,fy,6,6,L0.cream[0]);pxR(fx,fy+4,6,2,'#9cb0ba');
+  }
+  // Wooden swim ladder extending down into the front water facing the player!
+  pxR(x-7,ty+dh,2,8,L0.steel[2]);pxR(x+5,ty+dh,2,8,L0.steel[2]);
+  pxR(x-7,ty+dh,1,8,L0.steel[0]);pxR(x+5,ty+dh,1,8,L0.steel[0]);
+  pxR(x-5,ty+dh+2,10,1,L0.cream[0]);pxR(x-5,ty+dh+5,10,1,L0.cream[0]);
+  // Outer timber frame & weathered horizontal wooden planks
+  pxR(lx,ty,dw,dh,L0.wood[2]);
+  for(let py=ty+2;py<ty+dh-2;py+=4){
+    const row=((py-ty)/4)&1;
+    pxR(lx+2,py,dw-4,3,row?L0.wood[1]:L0.wood[0]);
+    pxR(lx+2,py+3,dw-4,1,L0.wood[2]);
+    // Subtle plank joints & nail dots
+    pxDot(lx+22+(row?8:0),py+1,L0.wood[2]);
+    pxDot(lx+44-(row?6:0),py+1,L0.wood[2]);
+  }
+  // Coiled mooring rope on top-left corner
+  pxR(lx+6,ty+5,6,5,L0.sand[1]);pxR(lx+7,ty+6,4,3,L0.sand[0]);pxR(lx+8,ty+7,2,1,L0.wood[2]);
+  // Red-and-white life ring perched on bottom-right corner
+  pxR(lx+dw-13,ty+dh-12,8,8,L0.red[1]);
+  pxR(lx+dw-11,ty+dh-10,4,4,L0.wood[1]);
+  pxR(lx+dw-13,ty+dh-9,2,2,L0.cream[0]);pxR(lx+dw-7,ty+dh-9,2,2,L0.cream[0]);
+  pxR(lx+dw-10,ty+dh-12,2,2,L0.cream[0]);pxR(lx+dw-10,ty+dh-6,2,2,L0.cream[0]);
+  // Corner timber pilings
+  for(const [px,py] of [[lx+2,ty+2],[lx+dw-5,ty+2],[lx+2,ty+dh-5],[lx+dw-5,ty+dh-5]]){
+    pxR(px,py,3,3,L0.wood[2]);pxDot(px,py,L0.wood[0]);
+  }
+  // Red shark-warning pennant flag fluttering on top-right piling!
+  pxR(lx+dw-4,ty-11,1,13,L0.cream[0]);
+  const fsw=Math.round(Math.sin(t*9));
+  pxR(lx+dw-3,ty-11,7+fsw,4,'#e84a43');
+  pxR(lx+dw+3+fsw,ty-10,2,2,'#ff8c7a');
+  pxDot(lx+dw-1,ty-10,L0.cream[0]);
+  if(showPlayer){
+    // Safe cheering player standing on the dock with a dry towel beside them!
+    pxR(x-16,y+1,9,10,'#4ecdc4');pxR(x-16,y+3,9,2,L0.cream[0]);pxR(x-16,y+8,9,2,L0.gold[0]);
+    const hop=Math.round(Math.abs(Math.sin(t*6))*2);
+    const arm=Math.sin(t*8)>0?-3:-1;
+    // Shadow
+    g.globalAlpha=.25;pxR(x-4,y+5,8,3,L0.ink);g.globalAlpha=1;
+    // Feet & swim trunks
+    pxR(x-3,y+2-hop,2,4,L0.sk[0][1]);pxR(x+1,y+2-hop,2,4,L0.sk[0][1]);
+    pxR(x-3,y-2-hop,6,4,L0.trunk[0][1]);
+    // Torso & joyful raised arms!
+    pxR(x-3,y-7-hop,6,5,L0.sk[0][1]);pxR(x-3,y-7-hop,2,5,L0.sk[0][0]);
+    pxR(x-5,y-9-hop+arm,2,4,L0.sk[0][0]);pxR(x+3,y-9-hop+arm,2,4,L0.sk[0][1]);
+    // Red cap head
+    l0Head(x,y-9-hop,L0.sk[0],L0.hair[0],{cap:L0.red});
+    // Tiny celebration sparkles
+    if(Math.sin(t*7)>0)pxDot(x-7,y-13-hop,L0.gold[0]);
+    if(Math.sin(t*7+2)>0)pxDot(x+7,y-12-hop,L0.cream[0]);
+  }
+}
+
+function drawChasingShark(cx,cy){
+  const x=Math.round(cx),y=Math.round(cy);
+  // Sleek submerged dark blue-slate shark body pointing straight UP toward the player!
+  const segs=13;
+  for(let i=segs;i>=0;i--){
+    const swish=(i>5?Math.sin(t*9-i*.62)*(i-5)*.58:0);
+    const bx=Math.round(x+swish),by=Math.round(y-9+i*2.1);
+    const r=i===0?1.5:i<3?2.6+i*.45:i<7?3.9-(i-3)*.32:Math.max(1,2.5-(i-7)*.25);
+    const col=i<2?'#294a5e':i<6?'#1e3b4d':'#162d3d';
+    // Swept-back pectoral fins flanking the shoulders
+    if(i===4){
+      g.globalAlpha=.48;
+      pxR(bx-9,by-1,6,3,'#1a3547');pxR(bx-11,by+1,3,2,'#162d3d');
+      pxR(bx+3,by-1,6,3,'#1a3547');pxR(bx+8,by+1,3,2,'#162d3d');
+      g.globalAlpha=1;
+    }
+    // Sweeping crescent tail fin
+    if(i===segs){
+      g.globalAlpha=.52;
+      pxR(bx-5,by,4,2,'#142a38');pxR(bx+1,by,4,2,'#142a38');
+      pxR(bx-6,by+2,2,2,'#142a38');pxR(bx+4,by+2,2,2,'#142a38');
+      g.globalAlpha=1;
+    }
+    g.globalAlpha=.5;
+    pxR(bx-Math.round(r),by-Math.round(r*.8),Math.round(r*2),Math.round(r*1.8),col);
+    g.globalAlpha=1;
+  }
+  // Sharp dorsal fin breaking the surface + bright white V-wake behind it!
+  const dx=x,dy=y-1;
+  g.globalAlpha=.8;
+  pxR(dx-2,dy+3,5,1,L0.foam);
+  pxDot(dx-4,dy+5,L0.foamMid);pxDot(dx+4,dy+5,L0.foamMid);
+  pxDot(dx-6,dy+7,L0.foamMid);pxDot(dx+6,dy+7,L0.foamMid);
+  g.globalAlpha=1;
+  g.globalAlpha=.36;pxR(dx-2,dy+1,5,3,'#0a2132');g.globalAlpha=1;
+  pxR(dx-2,dy-2,4,4,'#344754');
+  pxR(dx-1,dy-5,3,4,'#4d6475');
+  pxDot(dx,dy-6,'#92aab8');
+}
+
+function drawPatrolShark(cx,cy,dir){
+  // Sleek shark patrolling horizontally left/right along the shallow drop-off edge!
+  const x=Math.round(cx),y=Math.round(cy);
+  const segs=13;
+  for(let i=segs;i>=0;i--){
+    const swish=(i>5?Math.sin(sharkT*8.5-i*.62)*(i-5)*.52:0);
+    const bx=Math.round(x+dir*(9-i*2.1)),by=Math.round(y+swish);
+    const r=i===0?1.5:i<3?2.5+i*.45:i<7?3.7-(i-3)*.32:Math.max(1,2.4-(i-7)*.25);
+    const col=i<2?'#294a5e':i<6?'#1e3b4d':'#162d3d';
+    if(i===4){
+      g.globalAlpha=.46;
+      pxR(bx-1,by-8,3,5,'#1a3547');
+      pxR(bx-1,by+3,3,5,'#1a3547');
+      g.globalAlpha=1;
+    }
+    if(i===segs){
+      g.globalAlpha=.5;
+      pxR(bx,by-5,2,4,'#142a38');pxR(bx,by+1,2,4,'#142a38');
+      g.globalAlpha=1;
+    }
+    g.globalAlpha=.48;
+    pxR(bx-Math.round(r*.8),by-Math.round(r),Math.round(r*1.8),Math.round(r*2),col);
+    g.globalAlpha=1;
+  }
+  const dx=x+dir*1,dy=y-1;
+  // Trailing V-wake opposite swim direction
+  g.globalAlpha=.78;
+  pxR(dx-dir*4,dy,2,1,L0.foam);
+  pxDot(dx-dir*6,dy-2,L0.foamMid);pxDot(dx-dir*6,dy+2,L0.foamMid);
+  g.globalAlpha=1;
+  // Sharp dorsal fin breaking the water surface
+  g.globalAlpha=.35;pxR(dx-2,dy+2,5,2,'#0a2132');g.globalAlpha=1;
+  pxR(dx-2,dy-2,4,4,'#344754');
+  pxR(dx-1,dy-5,3,4,'#4d6475');
+  pxDot(dx,dy-6,'#92aab8');
+}
+
+function drawBeachFinish(shoreY,showPlayer=false){
+  const sy=Math.round(shoreY);
+  if(sy<=0)return;
+  // Warm golden dry sand across the entire top finish beach
+  pxR(0,0,VW,Math.max(0,sy-6),'#ecd6a2');
+  pxR(0,Math.max(0,sy-6),VW,4,'#d9bc82');
+  pxR(0,Math.max(0,sy-2),VW,4,'#c9ad78');
+  // Animated curved white seafoam surf washing gently in and out along the shoreline!
+  for(let x=0;x<VW;x+=4){
+    const idx=x>>2;
+    const wave=Math.round(Math.sin(t*2.4+idx*.55)*1.8);
+    const wy=sy+wave;
+    pxR(x,wy+1,4,2,L0.foam);
+    pxR(x,wy+3,4,1,'#bce8ed');
+    if(Math.sin(t*3+idx*.7)>0)pxDot(x+1,wy+4,L0.foam);
+    // Warm scattered sand grain flecks
+    if(sy>18)pxDot(x+((idx*7)%4),Math.max(2,sy-12-((idx*9)%26)),'#d4b477');
+    if(idx%3===0&&sy>24)pxDot(x+1,Math.max(4,sy-18-((idx*5)%22)),'#f7e8c1');
+    if(idx%4===0&&sy>30)pxDot(x+2,Math.max(6,sy-28-((idx*7)%18)),'#c9a66b');
+  }
+  const spTow=bakeSprite('btower',M_BEACH_TOWER,{
+    R:'#e84a43',r:'#9c2e48',K:L0.ink,W:L0.cream[0],w:'#c9d6de',
+    B:L0.wood[1],b:L0.wood[2]
+  });
+  const spCastle=bakeSprite('castle',M_SANDCASTLE,{
+    S:'#e6c78c',s:'#c4a162',d:'#8f6e40',R:'#e84a43',r:'#b83732',K:L0.ink
+  });
+  const spStar=bakeSprite('bstar',M_STARFISH,{R:'#ff785a',r:'#c7483c',W:'#ffd1c2'});
+  const spShell=bakeSprite('bshell',M_SHELL,{W:L0.cream[0],p:'#ffb0c6',P:'#d96c8e'});
+  const spUmb=bakeSprite('bumb',M_UMBRELLA,{W:L0.cream[0],T:'#ff6b57',t:'#b83732',D:L0.ink,d:L0.steel[1]});
+  const spUmb2=bakeSprite('bumb2',M_UMBRELLA,{W:'#ffe14d',T:'#34999c',t:'#215766',D:L0.ink,d:L0.steel[1]});
+  const spPal=bakeSprite('palm',M_PALM,{G:'#5fbf65',g:'#318049',T:L0.wood[1],t:L0.wood[2],B:'#9e6540',b:'#5c322c'});
+
+  // Coastal beach props spread cleanly across the sandy shore
+  drawSpr(spPal,13,sy-24);
+  drawSpr(spShell,25,sy-10);
+  g.globalAlpha=.2;pxR(32,sy-12,14,6,L0.ink);g.globalAlpha=1;
+  drawSpr(spTow,39,sy-20);
+  const fw=Math.round(Math.sin(t*10));
+  pxR(45+Math.max(0,fw),sy-29,3,2,'#ff6352');
+
+  g.globalAlpha=.22;pxR(57,sy-18,15,8,L0.ink);g.globalAlpha=1;
+  drawSpr(spUmb,64,sy-24);
+
+  // Towel + flip-flops + cooler
+  pxR(106,sy-24,11,16,'#4ecdc4');pxR(106,sy-21,11,2,L0.cream[0]);pxR(106,sy-13,11,2,L0.gold[0]);
+  pxR(102,sy-16,3,5,L0.rose[1]);pxR(118,sy-14,3,5,L0.rose[1]);
+  pxR(124,sy-28,8,6,'#3882b8');pxR(124,sy-28,8,2,L0.cream[0]);
+
+  drawSpr(spCastle,146,sy-22);
+  drawSpr(spStar,134,sy-9);
+
+  g.globalAlpha=.22;pxR(156,sy-36,15,8,L0.ink);g.globalAlpha=1;
+  drawSpr(spUmb2,163,sy-40);
+  drawSpr(spPal,169,sy-18);
+  drawSpr(spShell,155,sy-8);
+
+  if(showPlayer){
+    // Safe cheering player hopping happily on the dry sand right out of the shark's reach!
+    const px=90,py=sy-16;
+    pxR(px-13,py+2,9,10,'#ff6fa8');pxR(px-13,py+4,9,2,L0.cream[0]);pxR(px-13,py+9,9,2,L0.gold[0]);
+    const hop=Math.round(Math.abs(Math.sin(t*6))*2.5);
+    const arm=Math.sin(t*8)>0?-3:-1;
+    g.globalAlpha=.22;pxR(px-4,py+6,8,3,L0.ink);g.globalAlpha=1;
+    pxR(px-3,py+3-hop,2,4,L0.sk[0][1]);pxR(px+1,py+3-hop,2,4,L0.sk[0][1]);
+    pxR(px-3,py-1-hop,6,4,L0.trunk[0][1]);
+    pxR(px-3,py-6-hop,6,5,L0.sk[0][1]);pxR(px-3,py-6-hop,2,5,L0.sk[0][0]);
+    pxR(px-5,py-8-hop+arm,2,4,L0.sk[0][0]);pxR(px+3,py-8-hop+arm,2,4,L0.sk[0][1]);
+    l0Head(px,py-8-hop,L0.sk[0],L0.hair[0],{cap:L0.red});
+    if(Math.sin(t*7)>0)pxDot(px-7,py-12-hop,L0.gold[0]);
+    if(Math.sin(t*7+2)>0)pxDot(px+7,py-11-hop,L0.cream[0]);
+  }else{
+    setFont('15px "Press Start 2P",monospace','center');
+    g.fillStyle='#a88856';g.fillText('BEACH',182,Math.max(22,(sy-42)*2+2));
+    g.fillStyle=L0.ink;g.fillText('BEACH',180,Math.max(20,(sy-42)*2));
+  }
+}
+
 function goal(w){
+  if(lv===5){
+    drawBeachFinish(w+6,false);
+    return;
+  }
   const bg=['#93ab95','#c9d6de','#2e1f3d','#8aa385','#ead8ba'][lv];
   R(0,0,VW,w-14,bg);const y=w-64;R(18,y,144,50,bg);
   if(lv===0){
@@ -2478,19 +3066,82 @@ const LOB_TINT=[
   {R:'#9e6474',r:'#5e566b',k:'#2f4e60'}, // 1: indoor club
   {R:'#8c526e',r:'#4d3e5e',k:'#232d4a'}, // 2: night party
   {R:'#ab6a6e',r:'#645c69',k:'#33585c'}, // 3: lazy river
-  {R:'#a6606a',r:'#5c506b',k:'#235266'}  // 4: wave pool
+  {R:'#a6606a',r:'#5c506b',k:'#235266'}, // 4: wave pool
+  {R:'#5c7d8f',r:'#3c5c6e',k:'#1f3d4f'}  // 5: beach stingray
 ];
 const LOB_DIVE=[
   {R:'#f0625b',r:'#9c2e48',k:'#233b4a'},
   {R:'#eb5e5e',r:'#912d4b',k:'#1e3647'},
   {R:'#e85869',r:'#8a2549',k:'#1a233d'},
   {R:'#ed6158',r:'#963046',k:'#1f3a43'},
-  {R:'#ff6352',r:'#a62d46',k:'#193a4d'}
+  {R:'#ff6352',r:'#a62d46',k:'#193a4d'},
+  {R:'#4c7a91',r:'#2c4b5e',k:'#132938'}
 ];
-const LOB_CAUSTIC=['#9bd4cd','#88c4d1','#6678a3','#91d1c7','#9ee8f2'];
+const LOB_CAUSTIC=['#9bd4cd','#88c4d1','#6678a3','#91d1c7','#9ee8f2','#93e3e8'];
 const lobFxCv=document.createElement('canvas');lobFxCv.width=12;lobFxCv.height=13;
 const lobFxCtx=lobFxCv.getContext('2d');lobFxCtx.imageSmoothingEnabled=false;
+const rayFxCv=document.createElement('canvas');rayFxCv.width=18;rayFxCv.height=12;
+const rayFxCtx=rayFxCv.getContext('2d');rayFxCtx.imageSmoothingEnabled=false;
+function drawStingray(o,danger){
+  const tx=Math.round(o.x),ty=Math.round(o.y);
+  const seed=o.phase||o.x;
+  const frame=Math.sin(t*4.5+seed)>=0?'A':'B';
+  const flip=o.vx<0;
+  const pal=danger
+    ?{B:'#4f6d82',b:'#2f4759',s:'#90b4c7',e:'#132430',k:'#d93848'}
+    :{B:'#52788a',b:'#385a6b',s:'#7eaec2',e:'#233f4f',k:'#233f4f'};
+  const spRay=bakeSprite('ray_'+frame+(danger?'_d':'_s'),frame==='A'?M_STINGRAY_A:M_STINGRAY_B,pal);
+  const w=spRay.width,h=spRay.height;
+  // Composite gentle water glaze & drifting caustic bands inside stingray silhouette
+  rayFxCtx.globalCompositeOperation='source-over';
+  rayFxCtx.clearRect(0,0,w,h);
+  rayFxCtx.drawImage(spRay,0,0);
+  rayFxCtx.globalCompositeOperation='source-atop';
+  rayFxCtx.globalAlpha=danger?.14:.34;
+  const bp=beachPal(beachDepthAt(ty));
+  rayFxCtx.fillStyle=bp.hex;
+  rayFxCtx.fillRect(0,0,w,h);
+  const waveY=((t*3.2+seed*2)%14+14)%14-2;
+  const band1=Math.floor(waveY),band2=(band1+6)%13-1;
+  rayFxCtx.fillStyle=bp.hiHex;
+  rayFxCtx.globalAlpha=danger?.26:.42;
+  for(let lx=0;lx<w;lx++){
+    const sway=Math.round(Math.sin(lx*.55+t*2.4+seed)*.6);
+    rayFxCtx.fillRect(lx,band1+sway,1,1);
+    rayFxCtx.fillRect(lx,band2-sway,1,1);
+  }
+  rayFxCtx.globalAlpha=1;
+  rayFxCtx.globalCompositeOperation='source-over';
+  // Soft resting contact shadow on sandy sea floor below the stingray
+  g.globalAlpha=danger?.26:.14;
+  pxR(tx-6,ty-2,12,6,L0.sh);
+  g.globalAlpha=1;
+  const baseX=Math.round(tx-w/2),baseY=Math.round(ty-h/2);
+  g.imageSmoothingEnabled=false;
+  if(danger){
+    const pulse=Math.sin(t*14)>0,c=pulse?L0.gold[0]:L0.rose[0];
+    // Retro corner danger brackets (only while diving at the stingray's depth)
+    pxR(tx-10,ty-7,3,1,c);pxR(tx-10,ty-7,1,3,c);
+    pxR(tx+8,ty-7,3,1,c);pxR(tx+10,ty-7,1,3,c);
+    pxR(tx-10,ty+7,3,1,c);pxR(tx-10,ty+5,1,3,c);
+    pxR(tx+8,ty+7,3,1,c);pxR(tx+10,ty+5,1,3,c);
+    g.globalAlpha=.96;
+    drawSpr(rayFxCv,tx,ty,flip,false,.96);
+  }else{
+    drawSpr(rayFxCv,tx,ty,flip,false,.74);
+  }
+  // Occasional rising bubble escaping from the submerged stingray
+  const bPh=((t*.58+seed*.21)%1+1)%1;
+  if(bPh<.7){
+    const q=bPh/.7,bx=Math.round(tx+(flip?4:-4)+Math.sin(q*6+seed)*1.2);
+    const by=Math.round(ty-2-q*8);
+    g.globalAlpha=(1-q)*(danger?.75:.5);
+    pxDot(bx,by,q<.35?L0.foam:LOB_CAUSTIC[5]);
+  }
+  g.globalAlpha=1;
+}
 function drawLobster(o,danger){
+  if(o.stingray)return drawStingray(o,danger);
   const tx=Math.round(o.x),ty=Math.round(o.y);
   const seed=o.off!==undefined?o.off:o.x;
   const pIdx=Math.min(lv,LOB_TINT.length-1),pal=danger?LOB_DIVE[pIdx]:LOB_TINT[pIdx];
@@ -2559,13 +3210,47 @@ function draw(){
   const didShake=shake>0&&state!=='paused';
   if(didShake){g.save();g.translate((Math.random()*12-6)|0,(Math.random()*12-6)|0)}
   const wall=state!=='title'?250-(LEN-dist)-12:-20;
-  water(wall>0?wall:0);
+  water((lv===5||wall<=0)?0:wall);
   deck();
+  if(state==='won'&&lv===5){
+    // Victory beach escape scene: cheering player safe on the sand while the shark patrols offshore!
+    drawBeachFinish(74,true);
+    drawRipples();
+    const sx=90+Math.sin(sharkT*.85)*56,sy=100+Math.sin(sharkT*1.7)*5;
+    const dir=Math.cos(sharkT*.85)>=0?1:-1;
+    drawPatrolShark(sx,sy,dir);
+    const rec=records[lv],[t1,t2,t3]=tierThresholds(ringsTotal);
+    R(8,124,164,182,'rgba(18,50,74,.92)');R(8,124,164,1,'#7fe3dc');R(8,305,164,1,'#7fe3dc');
+    text(LV[lv].n,140,6,'#c8f8ff');
+    text(WIN[lv],157,7.5,'#ffe14d');
+    text(runScore.total+' PTS',177,8.5,runRec.score?'#7dff9b':'#fff');
+    if(rec)text(runRec.score?'NEW BEST!':'Best '+rec.score+' pts',190,5.2,runRec.score?'#7dff9b':'#c8f8ff');
+    R(18,197,144,1,'rgba(127,227,220,.45)');
+    const row=(lbl,val,y,lc,vc)=>{
+      setFont('11px "Press Start 2P",monospace','left');
+      g.fillStyle='#0a2132';g.fillText(lbl,36,y*S+2);g.fillStyle=lc;g.fillText(lbl,34,y*S);
+      setFont('11px "Press Start 2P",monospace','right');
+      g.fillStyle='#0a2132';g.fillText(val,328,y*S+2);g.fillStyle=vc;g.fillText(val,326,y*S);
+    };
+    row('Rings '+rings+'/'+ringsTotal,'+'+runScore.ringPts,212,runRec.rings?'#7dff9b':'#fff',runScore.ringPts?'#ffe14d':'#8fa9b5');
+    row('Full HP '+p.hp+'/'+maxHp,'+'+runScore.hpPts,226,runScore.hpPts?'#fff':'#8fa9b5',runScore.hpPts?'#7dff9b':'#8fa9b5');
+    row('No Power-Ups','+'+runScore.puPts,240,runScore.puPts?'#fff':'#8fa9b5',runScore.puPts?'#7dff9b':'#8fa9b5');
+    R(18,248,144,1,'rgba(127,227,220,.45)');
+    if(rec)text('Best R'+rec.rings+(runRec.rings?' NEW!':'')+' ('+t1+'/'+t2+'/'+t3+')',260,4.8,runRec.rings?'#7dff9b':'#c8f8ff');
+    const tierMsg=unlockedTier===3?'Next: Choose any perk!':unlockedTier===2?'Next: Whistle or Goggles':unlockedTier===1?'Next: Whistle perk':'Need '+t1+' rings for perk';
+    const tierMsgCol=unlockedTier===3?'#a8e070':unlockedTier===2?'#ffb0c6':unlockedTier===1?'#fff199':'#ff9ec4';
+    text(tierMsg,275,5,tierMsgCol);
+    text('Tap to replay',294,6.5,Math.sin(t*5)>-.2?'#ffe14d':'#fff');
+    if(didShake){g.restore();curFont='';curAlign=''}
+    return;
+  }
   for(const o of obs)if(o.slide)slide(o);
   if(state!=='title'){
-    if(wall>-20){goal(wall);R(10,wall-14,160,14,useL0()?'#ccc1a8':'#e9d9b4');for(let x=10;x<170;x+=10)R(x,wall,10,5,(x/10&1)?(useL0()?L0.ink:'#12324a'):(useL0()?L0.cream[0]:'#fff'));if(lv<3){R(18,wall+5,144,3,'rgba(4,28,44,.26)');R(18,wall+8,144,2,'rgba(4,28,44,.12)')}}
+    if(wall>-20){goal(wall);if(lv!==5){R(10,wall-14,160,14,useL0()?'#ccc1a8':'#e9d9b4');for(let x=10;x<170;x+=10)R(x,wall,10,5,(x/10&1)?(useL0()?L0.ink:'#12324a'):(useL0()?L0.cream[0]:'#fff'));if(lv<3){R(18,wall+5,144,3,'rgba(4,28,44,.26)');R(18,wall+8,144,2,'rgba(4,28,44,.12)')}}}
     for(const o of obs)if(o.toy)drawLobster(o,p.dive>0);
     drawRipples();
+    if(lv===5&&state!=='intro')drawChasingShark(sharkX,sharkY);
+    else if(lv===5&&state==='intro'&&dist<260)drawChasingShark(90,294);
     drawWaves();
     for(const i of items){
       if(useL0()){
@@ -2739,16 +3424,16 @@ function draw(){
     g.fillStyle='#fff199';g.fillText('Pool Dash',180,160+bob);
     text('Drag to steer',148,7,L0.cream[0]);
     text('Snorkel: under most',170,6,L0.rose[0]);
-    text('Dodge toy lobsters!',186,6,L0.gold[0]);
+    text(titleLv===5?'Dodge stingrays!':'Dodge toy lobsters!',186,6,L0.gold[0]);
     const r0=records[titleLv];
     if(r0)text('Best '+r0.score+' pts  R'+r0.rings,204,6,L0.sage[0]);
     for(let i=0;i<LV.length;i++){
-      const bx=32+i*24,by=226,sel=titleLv===i;
-      R(bx,by,20,16,sel?'rgba(255,225,77,.92)':'rgba(31,50,64,.82)');
-      R(bx,by,20,1,sel?'#fff':'#88c2bd');R(bx,by+15,20,1,sel?'#e69532':'#526573');
+      const bx=21+i*23,by=226,sel=titleLv===i;
+      R(bx,by,21,16,sel?'rgba(255,225,77,.92)':'rgba(31,50,64,.82)');
+      R(bx,by,21,1,sel?'#fff':'#88c2bd');R(bx,by+15,21,1,sel?'#e69532':'#526573');
       setFont('11px "Press Start 2P",monospace','center');
       g.fillStyle=sel?'#1f3240':L0.cream[0];
-      g.fillText(String(i+1),(bx+10)*S,(by+12)*S);
+      g.fillText(String(i+1),(bx+10.5)*S,(by+12)*S);
     }
     text((titleLv+1)+': '+LV[titleLv].n,253,5.5,L0.cream[0]);
     text('Tap to start',269,7.5,Math.sin(t*5)>-.2?L0.gold[0]:L0.cream[0]);
@@ -2812,7 +3497,7 @@ function draw(){
     drawMuteBtn();
     text('Paused',150,12,'#ffe14d');text('Tap to resume',175);
   }
-  if(state==='lost'){guard(250,'Out of the pool!');text(Math.round(dist/LEN*100)+'% across',155);text('Tap to retry',190)}
+  if(state==='lost'){guard(250,lv===5?'Shark got close!':'Out of the pool!');text(Math.round(dist/LEN*100)+'% across',155);text('Tap to retry',190)}
 }
 function drawMuteBtn(){
   R(124,6,18,18,'#12324a');R(125,7,16,16,'rgba(255,255,255,.12)');
@@ -2845,8 +3530,8 @@ c.addEventListener('pointerdown',e=>{
   if(state==='title'){
     audio();
     for(let i=0;i<LV.length;i++){
-      const bx=32+i*24,by=226;
-      if(px>=bx&&px<=bx+20&&py>=by&&py<=by+18){titleLv=i;dirty=true;beep(520+i*70,.06,'square',660+i*70);return}
+      const bx=21+i*23,by=226;
+      if(px>=bx&&px<=bx+21&&py>=by&&py<=by+18){titleLv=i;dirty=true;beep(520+i*70,.06,'square',660+i*70);return}
     }
     start(titleLv,true);return;
   }
