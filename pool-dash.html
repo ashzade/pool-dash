@@ -34,7 +34,7 @@ function beep(f,d=.1,type='square',to=f){if(!ac||mute)return;const o=ac.createOs
 function splash(x,y,n){while(n--)fx.push({x,y,vx:Math.random()*60-30,vy:Math.random()*60-30,life:.5,max:.5})}
 function ripple(x,y,maxR=14,dur=.7){if(ripples.length<28)ripples.push({x,y,maxR,t:0,dur})}
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
-let rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1;
+let rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1,titleLv=0;
 const LEVEL_RINGS=[12,18,27,30,32];
 const WH_BTN={x:138,y:276,w:34,h:34};
 const PERKS=[
@@ -2730,7 +2730,7 @@ function draw(){
     const spD=bakeSprite('donut_y',M_DONUT,{D:L0.amber[0],d:L0.amber[1],k:L0.amber[2],i:L0.cream[0],P:L0.gold[0],p:'#7fd6cf',q:L0.foam});
     g.globalAlpha=.2;pxR(dx-6,dy+5,14,5,L0.sh);g.globalAlpha=1;
     drawSpr(spD,dx,dy);
-    swimmer(90+Math.sin(t*1.1)*36,274+Math.cos(t*1.6)*4,'#e8453c',false,false,false,{expr:'happy'});
+    swimmer(90+Math.sin(t*1.1)*36,294+Math.cos(t*1.6)*3,'#e8453c',false,false,false,{expr:'happy'});
     const bob=Math.sin(t*2.4)*3;
     R(14,124,152,92,'rgba(31,50,64,.76)');R(14,124,152,1,'#88c2bd');R(14,215,152,1,'#88c2bd');
     setFont('32px "Press Start 2P",monospace','center');
@@ -2740,9 +2740,18 @@ function draw(){
     text('Drag to steer',148,7,L0.cream[0]);
     text('Snorkel: under most',170,6,L0.rose[0]);
     text('Dodge toy lobsters!',186,6,L0.gold[0]);
-    const r0=records[0];
+    const r0=records[titleLv];
     if(r0)text('Best '+r0.score+' pts  R'+r0.rings,204,6,L0.sage[0]);
-    text('Tap to start',240,8,Math.sin(t*5)>-.2?L0.gold[0]:L0.cream[0]);
+    for(let i=0;i<LV.length;i++){
+      const bx=32+i*24,by=226,sel=titleLv===i;
+      R(bx,by,20,16,sel?'rgba(255,225,77,.92)':'rgba(31,50,64,.82)');
+      R(bx,by,20,1,sel?'#fff':'#88c2bd');R(bx,by+15,20,1,sel?'#e69532':'#526573');
+      setFont('11px "Press Start 2P",monospace','center');
+      g.fillStyle=sel?'#1f3240':L0.cream[0];
+      g.fillText(String(i+1),(bx+10)*S,(by+12)*S);
+    }
+    text((titleLv+1)+': '+LV[titleLv].n,253,5.5,L0.cream[0]);
+    text('Tap to start',269,7.5,Math.sin(t*5)>-.2?L0.gold[0]:L0.cream[0]);
   }
   if(state==='won'){
     const rec=records[lv],[t1,t2,t3]=tierThresholds(ringsTotal);
@@ -2833,7 +2842,15 @@ c.addEventListener('pointerdown',e=>{
     }
     return;
   }
-  if(state!=='play'){audio();if(state==='title'){start(0,true)}else if(t-ended>.8)start(state==='won'?(lv+1)%LV.length:lv);return}
+  if(state==='title'){
+    audio();
+    for(let i=0;i<LV.length;i++){
+      const bx=32+i*24,by=226;
+      if(px>=bx&&px<=bx+20&&py>=by&&py<=by+18){titleLv=i;dirty=true;beep(520+i*70,.06,'square',660+i*70);return}
+    }
+    start(titleLv,true);return;
+  }
+  if(state!=='play'){audio();if(t-ended>.8)start(state==='won'?(lv+1)%LV.length:lv);return}
   if(px>=120&&px<=143&&py<32){mute=!mute;return}
   if(px>=144&&py<32){pause();return}
   if(hasWhistle&&px>=WH_BTN.x-4&&px<=WH_BTN.x+WH_BTN.w+4&&py>=WH_BTN.y-4&&py<=WH_BTN.y+WH_BTN.h+4){blowWhistle();return}
@@ -2862,8 +2879,9 @@ addEventListener('keydown',e=>{
     if((e.key===' '||e.key==='Enter')&&t-pickOpenedAt>.25){pickPerk(PERKS[pickIdx].id);return}
     return;
   }
+  if(state==='title'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){audio();titleLv=(titleLv+(e.key==='ArrowRight'?1:LV.length-1))%LV.length;dirty=true;beep(520+titleLv*70,.06,'square',660+titleLv*70);return}
   if(state==='play'&&(e.key===' '||e.key==='w'||e.key==='W')){blowWhistle();return}
-  if((e.key===' '||e.key==='Enter')&&state!=='play'&&state!=='intro'){audio();if(state==='title')start(0,true);else if(t-ended>.8)start(state==='won'?(lv+1)%LV.length:lv)}
+  if((e.key===' '||e.key==='Enter')&&state!=='play'&&state!=='intro'){audio();if(state==='title')start(titleLv,true);else if(t-ended>.8)start(state==='won'?(lv+1)%LV.length:lv)}
 });
 addEventListener('keyup',e=>keys[e.key]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
