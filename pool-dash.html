@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pool Dash</title>
-<meta name="description" content="A retro top-down pixel swimming game for phones and browsers. Drag to steer a swimmer past donut floaties and lap swimmers, grab goggles to dive under them, and reach the far wall.">
+<meta name="description" content="A retro top-down pixel swimming game for phones and browsers. Drag to steer past donut floaties and lap swimmers, collect rings, and reach the far wall cleanly.">
 <meta property="og:title" content="Pool Dash">
-<meta property="og:description" content="A retro top-down pixel swimming game for phones and browsers. Drag to steer a swimmer past donut floaties and lap swimmers, grab goggles to dive under them, and reach the far wall.">
-<meta name="claude:search" content="A retro top-down pixel swimming game for phones and browsers. Drag to steer a swimmer past donut floaties and lap swimmers, grab goggles to dive under them, and reach the far wall.">
+<meta property="og:description" content="A retro top-down pixel swimming game for phones and browsers. Drag to steer past donut floaties and lap swimmers, collect rings, and reach the far wall cleanly.">
+<meta name="claude:search" content="A retro top-down pixel swimming game for phones and browsers. Drag to steer past donut floaties and lap swimmers, collect rings, and reach the far wall cleanly.">
 <style>
 :root{--deck:#d9d2be;--ink:#1f3240;box-sizing:border-box;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--deck:#192833;--ink:#f3ede0;color-scheme:dark}}
@@ -26,7 +26,7 @@ canvas{image-rendering:pixelated;touch-action:none;user-select:none;-webkit-user
 const c=document.getElementById('c'),g=c.getContext('2d');
 g.imageSmoothingEnabled=false;
 const S=2,VW=180,VH=320;
-const keys={},LV=[{n:'Public pool',len:1500,gap:80,lap:.3,back:.3,spd:35},{n:'Indoor club',len:2000,gap:68,lap:.4,back:.35,spd:40},{n:'Night party',len:2400,gap:56,lap:.3,back:.35,spd:46},{n:'Lazy river',len:2600,gap:54,lap:0,back:0,spd:50},{n:'Wave pool',len:2800,gap:76,lap:0,back:0,spd:50},{n:'Beach',len:3000,gap:66,lap:0,back:0,spd:52},{n:'Pirate party',len:2500,gap:60,lap:0,back:0,spd:46}];
+const keys={},LV=[{n:'Public pool',len:1500,gap:80,lap:.3,back:.3,spd:35},{n:'Indoor club',len:2000,gap:68,lap:.4,back:.35,spd:40},{n:'Night party',len:2400,gap:56,lap:.3,back:.35,spd:46},{n:'Lazy river',len:2600,gap:54,lap:0,back:0,spd:50},{n:'Wave pool',len:2800,gap:76,lap:0,back:0,spd:50},{n:'Beach',len:3000,gap:66,lap:0,back:0,spd:52},{n:'Pirate party',len:2500,gap:54,lap:0,back:0,spd:47}];
 const DIFF=[
   {gogInt:420,gogDur:5.0,whFreeze:3.0,laneNeed:30,hurtI:1.5,resurfI:1.0,kickDrain:1.4,kickRegen:2.2,bombTimer:1.4},
   {gogInt:450,gogDur:4.7,whFreeze:2.75,laneNeed:28,hurtI:1.4,resurfI:0.9,kickDrain:1.34,kickRegen:2.35,bombTimer:1.25},
@@ -34,7 +34,7 @@ const DIFF=[
   {gogInt:510,gogDur:4.1,whFreeze:2.25,laneNeed:24,hurtI:1.25,resurfI:0.74,kickDrain:1.22,kickRegen:2.65,bombTimer:1.1},
   {gogInt:530,gogDur:3.8,whFreeze:2.0,laneNeed:22,hurtI:1.18,resurfI:0.66,kickDrain:1.16,kickRegen:2.8,bombTimer:1.0},
   {gogInt:560,gogDur:3.5,whFreeze:1.8,laneNeed:20,hurtI:1.1,resurfI:0.58,kickDrain:1.1,kickRegen:3.0,bombTimer:1.0},
-  {gogInt:470,gogDur:4.2,whFreeze:2.3,laneNeed:25,hurtI:1.28,resurfI:0.78,kickDrain:1.24,kickRegen:2.55,bombTimer:0.95}
+  {gogInt:540,gogDur:3.3,whFreeze:1.7,laneNeed:19,hurtI:1.05,resurfI:0.55,kickDrain:1.08,kickRegen:3.0,bombTimer:0.88}
 ];
 let it=0;
 const MSG=[['Get ice cream','before it\u2019s gone!'],['Pool\u2019s closing!','Beat the showers!'],['Last call!','One more drink?'],['Lunch time! Get to','the burger shack'],['Field trip coming!','Beat the kids in!'],['Shark behind you!','Reach the beach!'],['One slice left!','Sell out for cake!']],WIN=['Ice cream!','First to change!','Cheers!','Burger time!','Beat the crowd!','Safe on the sand!','Cake is yours!'];
@@ -43,17 +43,30 @@ function beep(f,d=.1,type='square',to=f){if(!ac||mute)return;const o=ac.createOs
 function splash(x,y,n){while(n--)fx.push({x,y,vx:Math.random()*60-30,vy:Math.random()*60-30,life:.5,max:.5})}
 function ripple(x,y,maxR=14,dur=.7){if(ripples.length<28)ripples.push({x,y,maxR,t:0,dur})}
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
-let lapNum=1,rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1,titleLv=0,sharkT=0,sharkRipT=0,sharkX=90,sharkY=294,sharkGap=44,sharkWarn=0,lossT=0,chompX=90,chompY=250,chomped=false;
+let lapNum=1,rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,hasGoggles=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1,titleLv=0,sharkT=0,sharkRipT=0,sharkX=90,sharkY=294,sharkGap=44,sharkWarn=0,lossT=0,chompX=90,chompY=250,chomped=false,winT=0,winSfxStep=0,runTime=0,lastHitBy='',lastHitHint='',tutSteered=false,tutKicked=false,tutDived=false,tutSpawned=new Set();
 const LEVEL_RINGS=[12,18,27,30,32,36,26];
+const MEDAL_THRESHOLDS=[
+  {silver:1300,gold:2100,max:2200},
+  {silver:1700,gold:2700,max:2800},
+  {silver:2300,gold:3500,max:3700},
+  {silver:2500,gold:3700,max:4000},
+  {silver:2700,gold:3900,max:4200},
+  {silver:2900,gold:4300,max:4600},
+  {silver:2300,gold:3400,max:3600}
+];
+const PAR_TIMES=[32,39,41,41,44,46,42];
 const WH_BTN={x:138,y:276,w:34,h:34};
 const PERKS=[
   {id:'whistle',tier:1,req:'1/3',title:'WHISTLE',sub:'Blow any time',col:'#fff199'},
-  {id:'goggles',tier:2,req:'2/3',title:'GOGGLES',sub:'Start diving',col:'#ffb0c6'},
+  {id:'goggles',tier:2,req:'2/3',title:'GOGGLES',sub:'Dive any time',col:'#ffb0c6'},
   {id:'heart',tier:3,req:'ALL',title:'+1 HEART',sub:'Start w/ 4 HP',col:'#a8e070'}
 ];
 const RING_PTS=100,FULL_HP_PTS=500,NO_PU_PTS=500;
 const REC_KEY='poolDashRecords_v2';
-let records=[null,null,null,null,null,null,null],runRec={score:false,rings:false},runScore={ringPts:0,hpPts:0,puPts:0,total:0};
+let records=[null,null,null,null,null,null,null],runRec={score:false,rings:false},runScore={ringPts:0,hpPts:0,puPts:0,total:0,medal:0};
+function calcMedal(n,sc){if(sc===null||sc===undefined||sc<0)return 0;const m=MEDAL_THRESHOLDS[n];if(!m)return 0;return sc>=m.gold?3:sc>=m.silver?2:1}
+function medalName(med){return med===3?'GOLD':med===2?'SILVER':med===1?'BRONZE':''}
+function medalCol(med){return med===3?'#ffe14d':med===2?'#d8e2eb':med===1?'#e09b5e':'#5e7685'}
 function tierThresholds(tot){return[Math.ceil(tot/3),Math.ceil(tot*2/3),tot]}
 function calcTier(r,tot){if(tot<=0)return 0;const[t1,t2,t3]=tierThresholds(tot);return r>=t3?3:r>=t2?2:r>=t1?1:0}
 function lapSpdMul(){return Math.min(1.45,1+(lapNum-1)*.15)}
@@ -92,6 +105,7 @@ function kidneyClampSpan(wy){
   return [l,r];
 }
 function planRings(n){
+  if(n===0){ringRows=new Set();ringsTotal=LEVEL_RINGS[0];rowIdx=0;return}
   const L=LV[n];let totalRows=0,r=100;
   while(r<L.len-100){totalRows++;r+=gapAt(n,r)}
   const target=Math.min(LEVEL_RINGS[n],totalRows),idxs=[];
@@ -101,16 +115,54 @@ function planRings(n){
 }
 function addPop(x,y,txt,col='#fff'){popups.push({x,y,txt,col,life:.9,max:.9})}
 function calcScore(){const ringPts=rings*RING_PTS,hpPts=p&&p.hp===maxHp?FULL_HP_PTS:0,puPts=usedPowerup?0:NO_PU_PTS;return{ringPts,hpPts,puPts,total:ringPts+hpPts+puPts}}
-function loadRecords(){try{const raw=localStorage.getItem(REC_KEY);if(!raw)return;const d=JSON.parse(raw);if(Array.isArray(d))records=LV.map((_,i)=>{const r=d[i];return r&&typeof r.score==='number'&&typeof r.rings==='number'?r:null})}catch(e){}}
+function obsLabel(o){
+  if(!o)return 'HAZARD';
+  if(o==='shark')return 'SHARK';
+  if(o.stingray)return 'STINGRAY';
+  if(o.anchor)return 'ANCHOR';
+  if(o.toy)return 'TOY LOBSTER';
+  if(o.snorkeler)return 'SNORKELER';
+  if(o.beachBall)return 'BEACH BALL';
+  if(o.surfBoard)return 'SURFBOARD';
+  if(o.waveRider)return 'WAVE RIDER';
+  if(o.emptyBoard)return 'BOOGIE BOARD';
+  if(o.pirateRaft)return 'PIRATE RAFT';
+  if(o.noodleDuel)return 'NOODLE DUEL';
+  if(o.parrotFloat)return 'PARROT FLOAT';
+  if(o.pirateKid)return 'PIRATE KID';
+  if(o.bomb)return 'CANNONBALL';
+  if(o.ladder)return 'POOL LADDER';
+  if(o.syn)return 'SYNC TEAM';
+  if(o.grp)return o.preg?'AQUA CLASS':'SENIORS';
+  if(o.chair)return 'LOUNGE CHAIR';
+  if(o.dance)return 'DANCERS';
+  if(o.duo)return 'COUPLE FLOAT';
+  if(o.lap)return 'LAP SWIMMER';
+  if(o.back)return 'BACKSTROKER';
+  if(o.kid)return 'SLIDE KID';
+  if(o.star)return 'FLOATER';
+  return 'FLOATIE';
+}
+function obsHint(o){
+  if(!o)return '';
+  if(o==='shark')return 'Keep kicking forward!';
+  if(o.toy)return 'Surface above it!';
+  if(o.ladder||o.syn)return 'Steer around it!';
+  if(o.bomb)return 'Watch the red target!';
+  return 'Dive or steer past!';
+}
+function loadRecords(){try{const raw=localStorage.getItem(REC_KEY);if(!raw)return;const d=JSON.parse(raw);if(Array.isArray(d))records=LV.map((_,i)=>{const r=d[i];return r&&typeof r.score==='number'&&typeof r.rings==='number'?{score:r.score,rings:r.rings,medal:typeof r.medal==='number'?Math.max(r.medal,calcMedal(i,r.score)):calcMedal(i,r.score)}:null})}catch(e){}}
 function saveRecords(){try{localStorage.setItem(REC_KEY,JSON.stringify(records))}catch(e){}}
 loadRecords();
 function start(n,fresh=false){
   if(fresh){unlockedTier=0;prevRings=0;prevTotal=0;lapNum=1}
   lv=n;LEN=LV[n].len;reset();planRings(n);
-  rings=0;activePerk=null;hasWhistle=false;maxHp=3;
+  rings=0;activePerk=null;hasWhistle=false;hasGoggles=false;maxHp=3;
   freeze=shake=hitstop=0;hitFx=null;pendingLoss=false;lastDiveSec=0;wasTired=false;
-  runRec={score:false,rings:false};runScore={ringPts:0,hpPts:0,puPts:0,total:0};
-  nextWh=LEN*.45;nextSl=220;nextLad=320;waves=[];nextWave=180;waveWarn=0;waveWarnFor=0;lastGapSlot=-1;intro();
+  runRec={score:false,rings:false};runScore={ringPts:0,hpPts:0,puPts:0,total:0,medal:0};
+  winT=0;winSfxStep=0;runTime=0;lastHitBy='';lastHitHint='';
+  tutSteered=false;tutKicked=false;tutDived=false;tutSpawned=new Set();
+  nextWh=lv===0?1e9:LEN*.45;nextSl=220;nextLad=320;waves=[];nextWave=lv===6?420:180;waveWarn=0;waveWarnFor=0;lastGapSlot=-1;intro();
 }
 const dur=()=>Math.max(2.4,DIFF[lv].gogDur-(lapNum-1)*.3);
 function intro(){state='intro';it=0;dist=LEN-80}
@@ -120,7 +172,7 @@ function pickPerk(id){
   if(!pk||unlockedTier<pk.tier)return;
   activePerk=id;
   if(id==='whistle'){hasWhistle=true;addPop(p.x,p.y-18,'WHISTLE READY!','#ffe14d');beep(1180,.09,'square',1680)}
-  else if(id==='goggles'){p.dive=dur();p.deep=true;lastDiveSec=Math.ceil(p.dive);splash(p.x,p.y,10);ripple(p.x,p.y,16,.6);addPop(p.x,p.y-18,'GOGGLES ON!','#ffb0c6');beep(400,.2,'square',1400)}
+  else if(id==='goggles'){hasGoggles=true;addPop(p.x,p.y-18,'GOGGLES READY!','#ffb0c6');beep(520,.1,'square',980)}
   else if(id==='heart'){maxHp=4;p.hp=4;addPop(p.x,p.y-18,'+1 HEART!','#a8e070');beep(580,.14,'square',960)}
   state='play';dist=0;drag=null;dirty=true;
 }
@@ -128,15 +180,21 @@ function blowWhistle(){
   if(!hasWhistle||state!=='play'||freeze>0)return;
   hasWhistle=false;freeze=curWhFreeze();ripple(p.x,p.y,24,.75);addPop(p.x,p.y-18,'TWEET!','#ffe14d');beep(2200,.6,'square',2000);
 }
+function useGoggles(){
+  if(!hasGoggles||state!=='play'||p.dive>0)return;
+  hasGoggles=false;p.dive=dur();p.deep=true;lastDiveSec=Math.ceil(p.dive);splash(p.x,p.y,10);ripple(p.x,p.y,16,.6);addPop(p.x,p.y-18,'DIVE!','#ffb0c6');beep(400,.2,'square',1400);
+}
 function win(){
-  state='won';
+  state='won';winT=0;winSfxStep=0;
   unlockedTier=calcTier(rings,ringsTotal);prevRings=rings;prevTotal=ringsTotal;
-  runScore=calcScore();
+  const sc=calcScore(),med=calcMedal(lv,sc.total);
+  runScore={...sc,medal:med};
   const cur=records[lv];
   const bestScore=cur?Math.max(cur.score,runScore.total):runScore.total;
   const bestRings=cur?Math.max(cur.rings,rings):rings;
+  const bestMedal=Math.max(cur&&cur.medal?cur.medal:0,med,calcMedal(lv,bestScore));
   runRec={score:!cur||runScore.total>cur.score,rings:!cur||rings>cur.rings};
-  records[lv]={score:bestScore,rings:bestRings};saveRecords();
+  records[lv]={score:bestScore,rings:bestRings,medal:bestMedal};saveRecords();
   if(lv===5){
     sharkT=0;sharkRipT=0;ripples=[];
     beep(520,.32,'square',1240);
@@ -151,7 +209,7 @@ let state='title',p,obs=[],items=[],dist=0,nextRow,nextGog,drag=null,t=0,dirty=t
 function fit(){const s=Math.min(innerWidth/VW,document.body.clientHeight/VH);c.style.width=VW*s+'px';c.style.height=VH*s+'px';dirty=true}
 addEventListener('resize',fit);fit();
 
-function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];waves=[];waveWarn=0;waveWarnFor=0;dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=Math.min(300,curGogInt()*.72);gogs=0;fx=[];ripples=[];p.deep=false;sharkT=0;sharkRipT=0;sharkX=90;sharkY=294;sharkGap=44;sharkWarn=0;lossT=0;chompX=90;chompY=250;chomped=false;state='play'}
+function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];waves=[];waveWarn=0;waveWarnFor=0;dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=lv===0?1e9:Math.min(300,curGogInt()*.72);gogs=0;fx=[];ripples=[];p.deep=false;sharkT=0;sharkRipT=0;sharkX=90;sharkY=294;sharkGap=44;sharkWarn=0;lossT=0;chompX=90;chompY=250;chomped=false;state='play'}
 
 const SK_SET=[['#f2b58a','#c98663'],['#d99268','#ab6a44'],['#9c603e','#734124'],['#f7d0b6','#d4a082']];
 const HAIR_SET=['#4a2a18','#6b3a1f','#231712','#c98a3b','#8a3b2a'];
@@ -256,6 +314,52 @@ function placeItem(it){
 function spawn(){
   const startLen=obs.length,startItems=items.length;
   const WAVE_SLOTS=[31,54.5,78,101.5,125,148.5];
+  if(lv===0){
+    const addTut=(id,wy,fn)=>{if(!tutSpawned.has(id)&&dist+340>wy){tutSpawned.add(id);fn(190-(wy-dist))}};
+    // Stage 1: STEER (wide floaties + weaving ring trail)
+    addTut('s1',160,y=>{obs.push({th:1,tutWall:true,x:118,y,w:20,h:20,col:'#ff6fa8'});items.push({ring:true,tutKeep:true,x:54,y})});
+    addTut('s2',250,y=>{obs.push({th:1,tutWall:true,x:62,y,w:20,h:20,col:'#ffb02e'});items.push({ring:true,tutKeep:true,x:126,y})});
+    addTut('s3',340,y=>{obs.push({th:1,tutWall:true,x:42,y,w:20,h:20,col:'#ff6fa8'},{th:1,tutWall:true,x:138,y,w:20,h:20,col:'#ffb02e'});items.push({ring:true,tutKeep:true,x:90,y})});
+    // Stage 2: KICK (open lane + slow backstroker)
+    addTut('k1',440,y=>{items.push({ring:true,tutKeep:true,x:90,y})});
+    addTut('k2',520,y=>{obs.push({back:true,tutWall:true,x:72,y,w:12,h:22,vx:14,th:1});items.push({ring:true,tutKeep:true,x:122,y})});
+    addTut('k3',610,y=>{items.push({ring:true,tutKeep:true,x:56,y})});
+    // Stage 3: DIVE (free tutorial goggles + clear row of floaties to swim under)
+    addTut('d1',705,y=>{items.push({ring:true,tutKeep:true,x:90,y})});
+    addTut('d2',765,y=>{items.push({snork:true,tut:true,tutKeep:true,x:90,y})});
+    addTut('d3',865,y=>{
+      for(const fx of [42,74,106,138])obs.push({th:1,tutWall:true,x:fx,y,w:20,h:20,col:fx%64===10?'#ff6fa8':'#ffb02e'});
+      items.push({ring:true,tutKeep:true,x:90,y:y-6});
+    });
+    // Stage 4: SUBMERGED THREATS (safe side-by-side contrast: floaty safe vs lobster danger)
+    addTut('l1',1010,y=>{
+      obs.push({th:1,tutWall:true,x:44,y,w:20,h:20,col:'#ff6fa8'});
+      obs.push({toy:true,x:80,y,w:8,h:8},{toy:true,x:132,y,w:8,h:8});
+      items.push({ring:true,tutKeep:true,x:106,y});
+    });
+    addTut('l2',1125,y=>{
+      obs.push({toy:true,x:90,y,w:8,h:8});
+      items.push({ring:true,tutKeep:true,x:54,y});
+    });
+    // Final stretch to the ice cream truck
+    addTut('f1',1235,y=>{
+      obs.push({lap:true,tutWall:true,x:108,y,w:10,h:24,th:1});
+      items.push({ring:true,tutKeep:true,x:58,y});
+    });
+    addTut('f2',1325,y=>{
+      const tm=curBombTimer(0.9);
+      obs.push({board:true,side:1,x:126,y,w:0,h:0},{bomb:true,side:1,tip:126,x:114,y,w:14,h:14,timer:tm,timerMax:tm,th:1});
+      items.push({ring:true,tutKeep:true,x:68,y});
+    });
+    if(dist+340>nextLad&&nextLad<LEN-120){
+      const ly=250-(nextLad-dist);
+      obs.push({ladder:true,side:-1,x:24,y:ly,w:12,h:24},{ladder:true,side:1,x:156,y:ly,w:12,h:24});
+      nextLad+=320;
+    }
+    for(let i=startLen;i<obs.length;i++)initObs(obs[i]);
+    for(let i=startItems;i<items.length;i++){initItem(items[i]);if(!items[i].tutKeep)placeItem(items[i])}
+    return;
+  }
   while(dist+340>nextRow && nextRow<LEN-100){
     const y=250-(nextRow-dist)-60;
     const L=LV[lv],rp=progAt(nextRow),rGap=gapAt(lv,nextRow),r=Math.random(),lap=r<Math.min(.62,L.lap+rp*.1);
@@ -290,46 +394,60 @@ function spawn(){
       rowIdx++;nextRow+=rGap;continue;
     }
     if(lv===6){
-      // Pirate birthday party in an irregular kidney-bean pool: LOTS of kids & cannonballs!
+      // Pirate party finale: combines earlier mechanics (curved currents, swinging submerged anchors,
+      // pincer cannonballs, diving-trap combos & splash waves) instead of raw scroll speed!
       const [minX,maxX]=boundsAt(y);
       const span=Math.max(24,maxX-minX-16);
       const rx=()=>minX+8+Math.random()*span;
-      // Sunken iron pirate anchors to dodge when diving with goggles
-      if(Math.random()<.55+rp*.2)obs.push({toy:true,anchor:true,x:rx(),y:y-rGap*.35,w:10,h:10,phase:Math.random()*6.28});
+      // Sunken iron pirate anchors now swing/drag laterally across the floor (Beach stingray pattern)
+      const swingSpeed=(rp>.18?1:0)*(7+Math.random()*8)*mvMul;
+      if(Math.random()<.62+rp*.2){
+        obs.push({toy:true,anchor:true,x:rx(),y:y-rGap*.35,w:10,h:10,vx:(Math.random()<.5?-1:1)*swingSpeed,phase:Math.random()*6.28});
+      }
       const pr=Math.random();
+      let mainObs=null;
       if(pr<.34){
-        // Rowdy pirate kid in striped shirt, bandana & floaties splashing across!
-        obs.push({pirateKid:true,th:1,x:rx(),y,w:14,h:16,vx:(Math.random()<.5?-1:1)*(16+Math.random()*12)*mvMul,phase:Math.random()*6.28});
-      }else if(pr<.56){
-        // Pair of kids sword-fighting with foam pool noodles!
-        obs.push({noodleDuel:true,th:1,x:rx(),y,w:28,h:14,vx:(Math.random()<.5?-1:1)*(7+Math.random()*6)*mvMul,phase:Math.random()*6.28});
-      }else if(pr<.76){
-        // Inflatable pirate dinghy raft with tiny Jolly Roger flag
-        obs.push({pirateRaft:true,th:1,x:rx(),y,w:24,h:16,vx:(Math.random()<.5?-1:1)*(5+Math.random()*6)*mvMul,phase:Math.random()*6.28});
-      }else if(pr<.9){
-        // Cheerful inflatable parrot floaty with lounging birthday kid
-        obs.push({parrotFloat:true,th:1,x:rx(),y,w:20,h:20,vx:(Math.random()<.5?-1:1)*(4+Math.random()*5)*mvMul,phase:Math.random()*6.28});
+        mainObs={pirateKid:true,th:1,x:rx(),y,w:14,h:16,vx:(Math.random()<.5?-1:1)*(17+Math.random()*13)*mvMul,phase:Math.random()*6.28};
+      }else if(pr<.58){
+        mainObs={noodleDuel:true,th:1,x:rx(),y,w:28,h:14,vx:(Math.random()<.5?-1:1)*(9+Math.random()*7)*mvMul,phase:Math.random()*6.28};
+      }else if(pr<.78){
+        mainObs={pirateRaft:true,th:1,x:rx(),y,w:24,h:16,vx:(Math.random()<.5?-1:1)*(6+Math.random()*7)*mvMul,phase:Math.random()*6.28};
+      }else if(pr<.92){
+        mainObs={parrotFloat:true,th:1,x:rx(),y,w:20,h:20,vx:(Math.random()<.5?-1:1)*(5+Math.random()*6)*mvMul,phase:Math.random()*6.28};
       }else{
-        // Classic skull-print inner tube floaty
-        obs.push({th:1,pirateTube:true,x:rx(),y,w:20,h:20,col:Math.random()<.5?'#ff6fa8':'#ffb02e'});
+        mainObs={th:1,pirateTube:true,x:rx(),y,w:20,h:20,col:Math.random()<.5?'#ff6fa8':'#ffb02e'};
+      }
+      obs.push(mainObs);
+      // Diving-trap combo: tuck a sunken anchor near the open lane flanking wide rafts or duels!
+      if((mainObs.pirateRaft||mainObs.noodleDuel)&&Math.random()<.5+rp*.25){
+        const midK=(minX+maxX)/2;
+        const ax=mainObs.x<midK?Math.min(maxX-10,mainObs.x+32):Math.max(minX+10,mainObs.x-32);
+        obs.push({toy:true,anchor:true,x:ax,y:y+Math.random()*8-4,w:10,h:10,vx:(Math.random()<.5?-1:1)*swingSpeed*.7,phase:Math.random()*6.28});
       }
       // Extra rowdy pirate kid joining the splash chaos
-      if(Math.random()<.42+rp*.22){
-        obs.push({pirateKid:true,th:1,x:rx(),y:y-rGap*.46,w:14,h:16,vx:(Math.random()<.5?-1:1)*(14+Math.random()*12)*mvMul,phase:Math.random()*6.28});
+      if(Math.random()<.46+rp*.24){
+        obs.push({pirateKid:true,th:1,x:rx(),y:y-rGap*.46,w:14,h:16,vx:(Math.random()<.5?-1:1)*(15+Math.random()*13)*mvMul,phase:Math.random()*6.28});
       }
-      // LOTS of cannonballs! Launched from the irregular curved edges & wooden pirate planks
+      // Cannonball volleys & twin-sided pincers!
       const tm=curBombTimer(rp);
-      if(Math.random()<.58+rp*.2){
-        const side=Math.random()<.5?-1:1,by=y-rGap*.32;
+      if(Math.random()<.64+rp*.18){
+        const by=y-rGap*.32;
         const [kl,kr]=kidneyClampSpan(dist+250-by);
-        const hasPlank=Math.random()<.45;
-        const tip=hasPlank?(side<0?kl+20:kr-20):(side<0?kl+2:kr-2);
-        const landX=Math.max(kl+14,Math.min(kr-14,side<0?kl+22+Math.random()*36:kr-22-Math.random()*36));
-        if(hasPlank)obs.push({board:true,side,plank:true,x:tip,y:by,w:0,h:0});
-        obs.push({bomb:true,pirateBomb:true,th:1,side,tip,x:landX,y:by,w:14,h:14,timer:tm,timerMax:tm,bandana:['red','navy','gold','black'][(Math.random()*4)|0],eyepatch:Math.random()<.5,fem:Math.random()<.5});
+        const pincer=rp>.2&&Math.random()<.42;
+        if(pincer){
+          const midK=(kl+kr)/2;
+          obs.push({bomb:true,pirateBomb:true,th:1,side:-1,tip:kl+2,x:Math.max(kl+14,midK-20-Math.random()*10),y:by,w:14,h:14,timer:tm,timerMax:tm,bandana:'red',eyepatch:true,fem:false});
+          obs.push({bomb:true,pirateBomb:true,th:1,side:1,tip:kr-2,x:Math.min(kr-14,midK+20+Math.random()*10),y:by,w:14,h:14,timer:tm*1.08,timerMax:tm*1.08,bandana:'black',eyepatch:false,fem:true});
+        }else{
+          const side=Math.random()<.5?-1:1;
+          const hasPlank=Math.random()<.48;
+          const tip=hasPlank?(side<0?kl+20:kr-20):(side<0?kl+2:kr-2);
+          const landX=Math.max(kl+14,Math.min(kr-14,side<0?kl+22+Math.random()*36:kr-22-Math.random()*36));
+          if(hasPlank)obs.push({board:true,side,plank:true,x:tip,y:by,w:0,h:0});
+          obs.push({bomb:true,pirateBomb:true,th:1,side,tip,x:landX,y:by,w:14,h:14,timer:tm,timerMax:tm,bandana:['red','navy','gold','black'][(Math.random()*4)|0],eyepatch:Math.random()<.5,fem:Math.random()<.5});
+        }
       }
-      // Second rapid cannonball volley deeper in the party!
-      if(rp>.28&&Math.random()<.3+rp*.2){
+      if(rp>.28&&Math.random()<.34+rp*.2){
         const side=Math.random()<.5?-1:1,by=y-rGap*.72;
         const [kl,kr]=kidneyClampSpan(dist+250-by);
         const tip=side<0?kl+2:kr-2;
@@ -386,9 +504,23 @@ function spawn(){
       if(wp>.25&&Math.random()<.35+wp*.25){
         obs.push({toy:true,x:Math.max(30,Math.min(150,gapX+(Math.random()*28-14))),y:wObj.y+28,w:8,h:8});
       }
-      // Bonus risk-reward ring right inside the narrowing wave gap
-      if(Math.random()<.65)items.push({ring:true,x:gapX,y:wObj.y+12,wave:wObj,wSpd});
       nextWave+=Math.max(195,(285-wp*70)*lapGapMul())+Math.random()*35;
+    }
+  }
+  if(lv===6&&nextWave<LEN-180){
+    const wp=progAt(nextWave);
+    if(waveWarnFor!==nextWave&&dist+340>nextWave-105){
+      waveWarnFor=nextWave;waveWarn=1.2;
+      beep(190,.16,'triangle',170);
+      setTimeout(()=>{if(state==='play'&&lv===6)beep(240,.18,'triangle',220)},180);
+    }
+    if(dist+340>nextWave){
+      const [kl,kr]=kidneyClampSpan(nextWave);
+      const midK=(kl+kr)/2,wSpd=(24+wp*12)*lapSpdMul();
+      const gapW=Math.max(26,38-wp*9-(lapNum-1)*2);
+      const gapX=Math.max(kl+20,Math.min(kr-20,midK+(Math.random()*36-18)));
+      waves.push({y:-24,spd:wSpd,gapX,gapW,seed:Math.random()*100,pirate:true,pushed:false,riders:[]});
+      nextWave+=Math.max(360,(480-wp*90)*lapGapMul());
     }
   }
   if(lv===2&&nextRow<LEN-100){
@@ -450,12 +582,19 @@ function update(dt){
   for(let i=0;i<popups.length;i++){const q=popups[i];q.y-=18*dt;q.life-=dt}
   compact(popups,q=>q.life>0);
   if(state==='intro'){it+=dt;dist=(LEN-80)*Math.max(0,Math.min(1,1-(it-1.6)/2));if(lv===5)sharkT+=dt;if(it>=3.6){dist=0;if(unlockedTier>0)enterPick();else state='play'}return}
-  if(state==='won'&&lv===5){
-    sharkT+=dt;sharkRipT+=dt;
-    if(sharkRipT>.2){
-      sharkRipT=0;
-      const sx=90+Math.sin(sharkT*.85)*56,sy=100+Math.sin(sharkT*1.7)*5;
-      ripple(sx,sy,10,.6);
+  if(state==='won'){
+    winT+=dt;
+    if(winSfxStep===0&&winT>=.42){winSfxStep=1;beep(520,.05,'square',660)}
+    else if(winSfxStep===1&&winT>=.84){winSfxStep=2;beep(runScore.hpPts?660:240,.06,'square',runScore.hpPts?820:200)}
+    else if(winSfxStep===2&&winT>=1.26){winSfxStep=3;beep(runScore.puPts?780:240,.06,'square',runScore.puPts?980:200)}
+    else if(winSfxStep===3&&winT>=1.45){winSfxStep=4;if(runScore.medal===3)beep(1040,.2,'square',1560);else if(runScore.medal===2)beep(880,.16,'square',1240);else beep(620,.12,'square',820)}
+    if(lv===5){
+      sharkT+=dt;sharkRipT+=dt;
+      if(sharkRipT>.2){
+        sharkRipT=0;
+        const sx=90+Math.sin(sharkT*.85)*56,sy=100+Math.sin(sharkT*1.7)*5;
+        ripple(sx,sy,10,.6);
+      }
     }
     return;
   }
@@ -482,11 +621,13 @@ function update(dt){
     return;
   }
   if(state!=='play')return;
+  runTime+=dt;
   let dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(drag?drag.dx||0:0);
   let dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)+(drag?drag.dy||0:0);
   const mag=Math.hypot(dx,dy);if(mag>1){dx/=mag;dy/=mag}
   if(dy<0&&(p.tired||p.y<=120))dy=0;
   p.kicking=dy<0;
+  if(lv===0){if(Math.abs(dx)>.2)tutSteered=true;if(p.kicking)tutKicked=true;if(p.dive>0)tutDived=true}
   const lvProg=progAt();
   const kd=curKickDrain(),kr=curKickRegen();
   if(p.kicking){p.kick=Math.max(0,p.kick-dt*(-dy)/kd);if(!p.kick){p.tired=true;if(!wasTired)beep(240,.12,'triangle',160)}}
@@ -500,6 +641,12 @@ function update(dt){
   if(lv===3){
     const slope=Math.cos((dist+250-p.y)*RK);
     p.x+=slope*(8+lvProg*12+(lapNum-1)*3)*(p.dive>0?.45:1)*dt;
+  }
+  // Pirate party kidney-pool bend cross-current (combines Lazy river mechanic!)
+  if(lv===6){
+    const wy=dist+250-p.y;
+    const slope=(kidneyL(wy+8)-kidneyL(wy-8)+kidneyR(wy+8)-kidneyR(wy-8))/32;
+    p.x+=slope*(18+lvProg*16+(lapNum-1)*4)*(p.dive>0?.5:1)*dt;
   }
   // Beach ocean undertow subtly pulls idling swimmers back toward the shark
   if(lv===5&&!p.kicking&&p.y<286){
@@ -532,6 +679,7 @@ function update(dt){
       splash(p.x,p.y,22);ripple(p.x,p.y,22,.75);beep(130,.28,'sawtooth',48);
       if(p.hp===maxHp){scoreFlash=.45;addPop(p.x,p.y-16,'-500 HP','#ff9b96')}
       addPop(p.x,p.y-26,'CHOMP!','#ff6b57');
+      lastHitBy=obsLabel('shark');lastHitHint=obsHint('shark');
       p.hp--;p.hurt=curHurtI();sharkGap=46;sharkY=Math.min(308,p.y+46);
       if(!p.hp)pendingLoss=true;
       return;
@@ -587,6 +735,11 @@ function update(dt){
     }
     if(o.scared>0)o.scared=Math.max(0,o.scared-dt);
     if(o.back){o.x+=o.vx*m;if(o.x<28||o.x>152){o.vx*=-1;o.x=Math.max(28,Math.min(152,o.x))}}
+    if(o.anchor&&o.vx){
+      const [minX,maxX]=boundsAt(o.y),lo=minX+8,hi=Math.max(lo,maxX-8);
+      o.x+=o.vx*m;
+      if(o.x<lo||o.x>hi){o.vx*=-1;o.x=Math.max(lo,Math.min(hi,o.x))}
+    }
     if(o.pirateKid||o.noodleDuel||o.pirateRaft||o.parrotFloat){
       const [minX,maxX]=boundsAt(o.y),pad=(o.bw||o.w)*.42;
       const lo=minX+pad,hi=Math.max(lo,maxX-pad);
@@ -622,6 +775,7 @@ function update(dt){
       try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
       splash(p.x,p.y,14);ripple(p.x,p.y,16,.6);beep(180,.25,'sawtooth',60);
       if(p.hp===maxHp){scoreFlash=.45;addPop(p.x,p.y-16,'-500 HP','#ff9b96')}
+      lastHitBy=obsLabel(o);lastHitHint=obsHint(o);
       p.hp--;p.hurt=curHurtI();if(!p.hp)pendingLoss=true;
       return;
     }
@@ -646,9 +800,13 @@ function update(dt){
         ripple(i.x,i.y,10,.4);
       }
       else{
-        if(!usedPowerup){usedPowerup=true;scoreFlash=.45;addPop(p.x,p.y-16,'-500 PU','#ff9ec4')}
-        if(i.wh){freeze=3;ripple(i.x,i.y,20,.65);beep(2200,.6,'square',2000)}
-        else{p.dive=dur();p.deep=true;lastDiveSec=Math.ceil(p.dive);splash(p.x,p.y,10);ripple(p.x,p.y,16,.6);beep(400,.2,'square',1400)}
+        if(i.tut){
+          p.dive=dur()+1.6;p.deep=true;lastDiveSec=Math.ceil(p.dive);splash(p.x,p.y,10);ripple(p.x,p.y,16,.6);addPop(p.x,p.y-16,'FREE DIVE!','#ffb0c6');beep(400,.2,'square',1400);
+        }else{
+          if(!usedPowerup){usedPowerup=true;scoreFlash=.45;addPop(p.x,p.y-16,'-500 PU','#ff9ec4')}
+          if(i.wh){freeze=3;ripple(i.x,i.y,20,.65);beep(2200,.6,'square',2000)}
+          else{p.dive=dur();p.deep=true;lastDiveSec=Math.ceil(p.dive);splash(p.x,p.y,10);ripple(p.x,p.y,16,.6);beep(400,.2,'square',1400)}
+        }
       }
     }
   }
@@ -2502,22 +2660,25 @@ function drawEmptyBoard(o){
 }
 
 function drawWaves(){
-  if(lv!==4||!waves.length)return;
+  if((lv!==4&&lv!==6)||!waves.length)return;
+  const isP=lv===6;
   for(let wi=0;wi<waves.length;wi++){
     const w=waves[wi],wy=Math.round(w.y);
     if(wy<-30||wy>VH+30)continue;
+    let wl=18,wr=162;
+    if(isP){const [kl,kr]=kidneyClampSpan(dist+250-wy);wl=Math.round(kl);wr=Math.round(kr)}
+    const ww=Math.max(20,wr-wl);
     const gl=Math.round(w.gapX-w.gapW/2),gr=Math.round(w.gapX+w.gapW/2);
-    // Deep cerulean trough shadow ahead of the rolling wave
-    g.globalAlpha=.26;pxR(18,wy+8,144,10,'#174d66');g.globalAlpha=1;
-    // Rolling turquoise wave face
-    g.globalAlpha=.68;pxR(18,wy-8,144,16,'#3ca4bd');g.globalAlpha=1;
-    g.globalAlpha=.55;pxR(18,wy-4,144,9,'#6cd0e3');g.globalAlpha=1;
+    // Deep trough shadow ahead of the rolling wave
+    g.globalAlpha=.28;pxR(wl,wy+8,ww,10,isP?'#10374c':'#174d66');g.globalAlpha=1;
+    // Rolling wave face
+    g.globalAlpha=.68;pxR(wl,wy-8,ww,16,isP?'#297a96':'#3ca4bd');g.globalAlpha=1;
+    g.globalAlpha=.55;pxR(wl,wy-4,ww,9,isP?'#56bdd4':'#6cd0e3');g.globalAlpha=1;
     // Crisp pixelated whitewater foam roller across the crest (softer inside swim-through gap!)
-    for(let x=18;x<162;x+=4){
+    for(let x=wl;x<wr;x+=4){
       const inGap=x+2>=gl&&x+2<=gr;
       const pk=Math.round(Math.sin(x*.22+t*6+w.seed)*2);
       if(inGap){
-        // Clear, calm turquoise swim-through channel with subtle shimmer
         g.globalAlpha=.42;
         pxR(x,wy+pk+2,4,2,'#c7f3f7');
         g.globalAlpha=1;
@@ -2529,7 +2690,7 @@ function drawWaves(){
     }
     // Subtle pulsing guide chevron inside the swim-through gap so players spot it immediately!
     const gx=Math.round(w.gapX),cy=wy+12+Math.round(Math.sin(t*7)*1.5);
-    g.globalAlpha=.65+Math.sin(t*8)*.25;
+    g.globalAlpha=.68+Math.sin(t*8)*.25;
     pxR(gx-4,cy+2,2,1,'#fff199');pxR(gx+3,cy+2,2,1,'#fff199');
     pxR(gx-2,cy,2,1,'#fff199');pxR(gx+1,cy,2,1,'#fff199');
     pxR(gx-1,cy-2,3,1,'#fff199');
@@ -3888,6 +4049,88 @@ function drawLobster(o,danger){
   g.globalAlpha=1;
 }
 
+function drawMedal(cx,cy,tier,big=false){
+  const x=Math.round(cx),y=Math.round(cy);
+  if(!tier){
+    const r=big?4:3;
+    g.globalAlpha=.35;
+    pxR(x-r+1,y-r,r*2-1,1,'#88c2bd');pxR(x-r+1,y+r,r*2-1,1,'#88c2bd');
+    pxR(x-r,y-r+1,1,r*2-1,'#88c2bd');pxR(x+r,y-r+1,1,r*2-1,'#88c2bd');
+    g.globalAlpha=1;return;
+  }
+  const pal=tier===3?['#fff8cc','#ffe14d','#b87314','#d93848']
+           :tier===2?['#ffffff','#cbd5e1','#647482','#2b78a8']
+           :['#f0b27a','#cd7f32','#7e4a1e','#3a7a4a'];
+  if(big){
+    // Ribbon V tails
+    pxR(x-3,y-8,2,4,pal[3]);pxR(x+2,y-8,2,4,pal[3]);pxR(x-1,y-6,3,2,pal[3]);
+    pxR(x-4,y-4,9,9,pal[2]);pxR(x-5,y-3,11,7,pal[2]);
+    pxR(x-4,y-3,9,7,pal[1]);pxR(x-3,y-4,7,9,pal[1]);
+    pxR(x-3,y-3,4,3,pal[0]);pxDot(x-2,y-2,pal[0]);pxDot(x+2,y+2,pal[2]);
+    pxR(x-1,y-1,3,3,pal[0]);pxDot(x,y,pal[1]);
+  }else{
+    pxR(x-2,y-3,5,6,pal[2]);pxR(x-3,y-2,7,4,pal[2]);
+    pxR(x-2,y-2,5,4,pal[1]);pxR(x-1,y-3,3,6,pal[1]);
+    pxR(x-2,y-2,2,2,pal[0]);
+  }
+}
+
+function drawVictoryCard(topY,h){
+  const rec=records[lv],[t1,t2,t3]=tierThresholds(ringsTotal),m=MEDAL_THRESHOLDS[lv];
+  const compact=h<204;
+  R(8,topY,164,h,'rgba(18,50,74,.93)');R(8,topY,164,1,'#7fe3dc');R(8,topY+h-1,164,1,'#7fe3dc');
+  const y0=topY;
+  text(LV[lv].n,y0+(compact?13:16),5.4,'#c8f8ff');
+  text(WIN[lv],y0+(compact?28:33),compact?7.2:8.5,'#ffe14d');
+  // Animated line-by-line score tally
+  const p1=Math.max(0,Math.min(1,winT/.40));
+  const p2=Math.max(0,Math.min(1,(winT-.44)/.38));
+  const p3=Math.max(0,Math.min(1,(winT-.86)/.38));
+  const showTot=winT>=1.26;
+  const v1=Math.round(runScore.ringPts*p1);
+  const v2=Math.round(runScore.hpPts*p2);
+  const v3=Math.round(runScore.puPts*p3);
+  const row=(lbl,val,y,lc,vc)=>{
+    setFont('10px "Press Start 2P",monospace','left');
+    g.fillStyle='#0a2132';g.fillText(lbl,32,y*S+2);g.fillStyle=lc;g.fillText(lbl,30,y*S);
+    setFont('10px "Press Start 2P",monospace','right');
+    g.fillStyle='#0a2132';g.fillText(val,332,y*S+2);g.fillStyle=vc;g.fillText(val,330,y*S);
+  };
+  const rStart=y0+(compact?45:53),rGap=compact?14:16;
+  R(15,rStart-10,150,1,'rgba(127,227,220,.38)');
+  row('Rings '+rings+'/'+ringsTotal,'+'+v1,rStart,runRec.rings?'#7dff9b':'#fff',runScore.ringPts?'#ffe14d':'#8fa9b5');
+  if(winT>=.42)row('No hits '+p.hp+'/'+maxHp,'+'+v2,rStart+rGap,runScore.hpPts?'#fff':'#8fa9b5',runScore.hpPts?'#7dff9b':'#8fa9b5');
+  if(winT>=.84)row('No power-ups','+'+v3,rStart+rGap*2,runScore.puPts?'#fff':'#8fa9b5',runScore.puPts?'#7dff9b':'#8fa9b5');
+  const divY=rStart+rGap*2+8;
+  R(15,divY,150,1,'rgba(127,227,220,.45)');
+  const totY=divY+(compact?14:16);
+  const dispTot=showTot?runScore.total:(v1+v2+v3);
+  row(showTot&&runRec.score?'TOTAL  NEW!':'TOTAL',dispTot+' PTS',totY,showTot&&runRec.score?'#7dff9b':'#c8f8ff',showTot&&runRec.score?'#7dff9b':'#ffe14d');
+  // Medal reveal & distance to next medal
+  const medY=totY+(compact?18:22);
+  if(winT>=1.38){
+    const med=runScore.medal;
+    drawMedal(32,medY-3,med,true);
+    setFont('11px "Press Start 2P",monospace','left');
+    const mTitle=med===3?'GOLD MEDAL!':med===2?'SILVER MEDAL':'BRONZE MEDAL';
+    g.fillStyle='#0a2132';g.fillText(mTitle,92,(medY-2)*S+2);
+    g.fillStyle=medalCol(med);g.fillText(mTitle,90,(medY-2)*S);
+    const nextTxt=med===3?(runScore.total>=m.max?'PERFECT SCORE!':'+'+(m.max-runScore.total)+' to max '+m.max)
+                 :med===2?'+'+(m.gold-runScore.total)+' to Gold '+m.gold
+                 :'+'+(m.silver-runScore.total)+' to Silver '+m.silver;
+    setFont('8px "Press Start 2P",monospace','left');
+    g.fillStyle=med===3?'#7dff9b':'#e6eded';g.fillText(nextTxt,90,(medY+7)*S);
+  }
+  const timeY=medY+(compact?19:23);
+  const par=PAR_TIMES[lv],onPar=runTime<=par;
+  text('Time '+Math.round(runTime)+'s (par '+par+'s)'+(onPar?' *':'')+(rec?' · Best '+rec.score:''),timeY,4.4,onPar?'#a8e070':'#c8f8ff');
+  const tierMsg=unlockedTier===3?'Next: Any perk!':unlockedTier===2?'Next: Whistle/Goggles':unlockedTier===1?'Next: Whistle perk':'Need '+t1+' rings for perk';
+  const tierMsgCol=unlockedTier===3?'#a8e070':unlockedTier===2?'#ffb0c6':unlockedTier===1?'#fff199':'#ff9ec4';
+  text(tierMsg,timeY+(compact?13:15),4.8,tierMsgCol);
+  const footTxt=winT<1.42?'Tap to skip':(lv<LV.length-1?'Tap: next pool':'Tap: Lap '+(lapNum+1)+'!');
+  text(footTxt,y0+h-(compact?10:12),6,Math.sin(t*5)>-.2?'#ffe14d':'#fff');
+}
+
 function draw(){
   const didShake=shake>0&&state!=='paused';
   if(didShake){g.save();g.translate((Math.random()*12-6)|0,(Math.random()*12-6)|0)}
@@ -3901,28 +4144,7 @@ function draw(){
     const sx=90+Math.sin(sharkT*.85)*56,sy=100+Math.sin(sharkT*1.7)*5;
     const dir=Math.cos(sharkT*.85)>=0?1:-1;
     drawPatrolShark(sx,sy,dir);
-    const rec=records[lv],[t1,t2,t3]=tierThresholds(ringsTotal);
-    R(8,124,164,182,'rgba(18,50,74,.92)');R(8,124,164,1,'#7fe3dc');R(8,305,164,1,'#7fe3dc');
-    text(LV[lv].n,140,6,'#c8f8ff');
-    text(WIN[lv],157,7.5,'#ffe14d');
-    text(runScore.total+' PTS',177,8.5,runRec.score?'#7dff9b':'#fff');
-    if(rec)text(runRec.score?'NEW BEST!':'Best '+rec.score+' pts',190,5.2,runRec.score?'#7dff9b':'#c8f8ff');
-    R(18,197,144,1,'rgba(127,227,220,.45)');
-    const row=(lbl,val,y,lc,vc)=>{
-      setFont('11px "Press Start 2P",monospace','left');
-      g.fillStyle='#0a2132';g.fillText(lbl,36,y*S+2);g.fillStyle=lc;g.fillText(lbl,34,y*S);
-      setFont('11px "Press Start 2P",monospace','right');
-      g.fillStyle='#0a2132';g.fillText(val,328,y*S+2);g.fillStyle=vc;g.fillText(val,326,y*S);
-    };
-    row('Rings '+rings+'/'+ringsTotal,'+'+runScore.ringPts,212,runRec.rings?'#7dff9b':'#fff',runScore.ringPts?'#ffe14d':'#8fa9b5');
-    row('Full HP '+p.hp+'/'+maxHp,'+'+runScore.hpPts,226,runScore.hpPts?'#fff':'#8fa9b5',runScore.hpPts?'#7dff9b':'#8fa9b5');
-    row('No Power-Ups','+'+runScore.puPts,240,runScore.puPts?'#fff':'#8fa9b5',runScore.puPts?'#7dff9b':'#8fa9b5');
-    R(18,248,144,1,'rgba(127,227,220,.45)');
-    if(rec)text('Best R'+rec.rings+(runRec.rings?' NEW!':'')+' ('+t1+'/'+t2+'/'+t3+')',260,4.8,runRec.rings?'#7dff9b':'#c8f8ff');
-    const tierMsg=unlockedTier===3?'Next: Choose any perk!':unlockedTier===2?'Next: Whistle or Goggles':unlockedTier===1?'Next: Whistle perk':'Need '+t1+' rings for perk';
-    const tierMsgCol=unlockedTier===3?'#a8e070':unlockedTier===2?'#ffb0c6':unlockedTier===1?'#fff199':'#ff9ec4';
-    text(tierMsg,275,5,tierMsgCol);
-    text('Tap: Lap '+(lapNum+1)+'!',294,6.5,Math.sin(t*5)>-.2?'#ffe14d':'#fff');
+    drawVictoryCard(116,194);
     if(didShake){g.restore();curFont='';curAlign=''}
     return;
   }
@@ -4080,7 +4302,19 @@ function draw(){
       g.globalAlpha=1;
     }
     const l0=useL0(),hudBg=l0?'rgba(31,50,64,.74)':'rgba(12,34,52,.62)',hudBg2=l0?'rgba(31,50,64,.78)':'rgba(12,34,52,.68)',hudInk=l0?L0.ink:'#12324a',hudAcc=l0?'#88c2bd':'#7fe3dc';
-    if(state==='intro'&&it<2.4){R(8,210,164,42,l0?L0.cream[0]:'#fff');if(l0)R(8,251,164,1,L0.steel[1]);setFont('16px "Press Start 2P",monospace','center');g.fillStyle=hudInk;MSG[lv].forEach((m,i)=>g.fillText(m,180,(227+i*16)*2))}
+    if(state==='intro'&&it<2.8){
+      const m=MEDAL_THRESHOLDS[lv];
+      R(8,196,164,38,l0?L0.cream[0]:'#fff');if(l0)R(8,233,164,1,L0.steel[1]);
+      setFont('15px "Press Start 2P",monospace','center');g.fillStyle=hudInk;
+      MSG[lv].forEach((msg,i)=>g.fillText(msg,180,(212+i*15)*2));
+      R(8,238,164,46,'rgba(31,50,64,.92)');R(8,238,164,1,'#88c2bd');R(8,283,164,1,'#88c2bd');
+      text(ringsTotal+' rings · No hits +500',251,4.8,'#ffe14d');
+      text('No power-ups +500 · Max '+m.max,263,4.5,'#c8f8ff');
+      drawMedal(56,274,2,false);
+      setFont('9px "Press Start 2P",monospace','left');g.fillStyle='#d8e2eb';g.fillText(String(m.silver),122,277*S);
+      drawMedal(108,274,3,false);
+      setFont('9px "Press Start 2P",monospace','left');g.fillStyle='#ffe14d';g.fillText(String(m.gold),226,277*S);
+    }
     // Clean non-overlapping HUD (HP + progress top bar, compact Rings + Score badges)
     R(8,5,112,18,hudBg);R(8,5,112,1,hudAcc);
     for(let i=0;i<p.hp;i++){R(11+i*10,10,8,8,hudInk);R(12+i*10,11,6,6,i>=3?(l0?L0.gold[1]:'#ffe14d'):(l0?L0.red[1]:'#e8453c'));hiR((13+i*10)*2,24,4,4,i>=3?(l0?L0.gold[0]:'#fff'):(l0?L0.red[0]:'#ff9b96'))}
@@ -4110,26 +4344,45 @@ function draw(){
     setFont('12px "Press Start 2P",monospace','right');
     const sTxt=String(curSc.total),sCol=scoreFlash>0?(l0?L0.rose[0]:'#ff9ec4'):allClean?(l0?L0.sage[0]:'#7dff9b'):(l0?L0.cream[0]:'#fff');
     g.fillStyle=hudInk;g.fillText(sTxt,322,74);g.fillStyle=sCol;g.fillText(sTxt,320,72);
-    // Active Whistle perk button (tap or press Space / W any time during play)
-    if(state==='play'&&hasWhistle){
-      const ready=freeze<=0,pulse=ready&&Math.sin(t*6)>0;
-      const bc=ready?(pulse?'#fff199':'#f0b429'):'#6c808f';
+    // Level 1 progressive teaching cues (one rule at a time)
+    if(lv===0&&state==='play'){
+      let cue='',col='#ffe14d';
+      if(dist<340&&!tutSteered){cue='DRAG TO STEER';col='#fff199'}
+      else if(dist>=340&&dist<620&&!tutKicked){cue='HOLD UP: KICK FAST';col='#a8e070'}
+      else if(dist>=620&&dist<900){cue=p.dive>0?'DIVING: FLOATIES SAFE!':'GRAB SNORKEL TO DIVE';col='#ffb0c6'}
+      else if(dist>=900&&dist<1170){cue=p.dive>0?'LOBSTERS BITE UNDERWATER!':'AVOID LOBSTERS BELOW!';col='#ff9b96'}
+      if(cue){
+        R(16,294,148,16,'rgba(31,50,64,.82)');R(16,294,148,1,col);
+        text(cue,305,4.8,col);
+      }
+    }
+    // Active stored perk button (Whistle OR Goggles — tap or press Space / W / G)
+    if(state==='play'&&(hasWhistle||hasGoggles)){
+      const isWh=hasWhistle;
+      const ready=isWh?(freeze<=0):(p.dive<=0),pulse=ready&&Math.sin(t*6)>0;
+      const bc=ready?(isWh?(pulse?'#fff199':'#f0b429'):(pulse?'#ffd1e0':'#ffb0c6')):'#6c808f';
       g.globalAlpha=ready?1:.55;
       R(WH_BTN.x,WH_BTN.y,WH_BTN.w,WH_BTN.h,'rgba(31,50,64,.86)');
       R(WH_BTN.x,WH_BTN.y,WH_BTN.w,1,bc);R(WH_BTN.x,WH_BTN.y+WH_BTN.h-1,WH_BTN.w,1,bc);
       R(WH_BTN.x,WH_BTN.y,1,WH_BTN.h,bc);R(WH_BTN.x+WH_BTN.w-1,WH_BTN.y,1,WH_BTN.h,bc);
-      const spW=bakeSprite('wh',M_WHISTLE,{S:L0.steel[1],W:L0.cream[0],s:L0.steel[2],K:L0.ink,c:L0.red[1]});
-      drawSpr(spW,WH_BTN.x+WH_BTN.w/2,WH_BTN.y+13);
+      if(isWh){
+        const spW=bakeSprite('wh',M_WHISTLE,{S:L0.steel[1],W:L0.cream[0],s:L0.steel[2],K:L0.ink,c:L0.red[1]});
+        drawSpr(spW,WH_BTN.x+WH_BTN.w/2,WH_BTN.y+13);
+      }else{
+        const spS=bakeSprite('snork',M_SNORKEL,{K:L0.ink,P:L0.rose[0],p:L0.rose[1],W:L0.cream[0]});
+        drawSpr(spS,WH_BTN.x+WH_BTN.w/2,WH_BTN.y+13);
+      }
       setFont('8px "Press Start 2P",monospace','center');
-      g.fillStyle=hudInk;g.fillText('BLOW',(WH_BTN.x+WH_BTN.w/2)*S+1,(WH_BTN.y+28)*S+1);
-      g.fillStyle=bc;g.fillText('BLOW',(WH_BTN.x+WH_BTN.w/2)*S,(WH_BTN.y+28)*S);
+      const lbl=isWh?'BLOW':'DIVE';
+      g.fillStyle=hudInk;g.fillText(lbl,(WH_BTN.x+WH_BTN.w/2)*S+1,(WH_BTN.y+28)*S+1);
+      g.fillStyle=bc;g.fillText(lbl,(WH_BTN.x+WH_BTN.w/2)*S,(WH_BTN.y+28)*S);
       g.globalAlpha=1;
     }
     if(freeze)guard(100,'TWEET! Freeze!');
-    if(lv===4&&state==='play'&&waveWarn>0&&Math.sin(t*18)>-.2){
-      R(50,46,80,15,'rgba(255,107,87,.92)');
-      R(50,46,80,1,'#ffe14d');R(50,60,80,1,'#ffe14d');
-      text('v WAVE! v',57,7,'#fff');
+    if((lv===4||lv===6)&&state==='play'&&waveWarn>0&&Math.sin(t*18)>-.2){
+      R(46,46,88,15,'rgba(255,107,87,.92)');
+      R(46,46,88,1,'#ffe14d');R(46,60,88,1,'#ffe14d');
+      text(lv===6?'v SPLASH! v':'v WAVE! v',57,7,'#fff');
     }
     if(under&&(p.dive>1.8||(t*8&1)))text('SNORKEL '+Math.ceil(p.dive)+'s',56,7,l0?L0.rose[0]:'#ff9ec4');
   }
@@ -4153,28 +4406,45 @@ function draw(){
       :bakeSprite('donut_y',M_DONUT,{D:L0.amber[0],d:L0.amber[1],k:L0.amber[2],i:L0.cream[0],P:L0.gold[0],p:'#7fd6cf',q:L0.foam});
     g.globalAlpha=.2;pxR(dx-6,dy+5,14,5,L0.sh);g.globalAlpha=1;
     drawSpr(spD,dx,dy);
-    swimmer(90+Math.sin(t*1.1)*36,294+Math.cos(t*1.6)*3,'#e8453c',false,false,false,{expr:'happy'});
-    const bob=Math.sin(t*2.4)*3;
-    R(14,124,152,92,'rgba(31,50,64,.76)');R(14,124,152,1,'#88c2bd');R(14,215,152,1,'#88c2bd');
-    setFont('32px "Press Start 2P",monospace','center');
-    g.fillStyle='#1f3240';g.fillText('Pool Dash',184,164+bob);
-    g.fillStyle='#d93848';g.fillText('Pool Dash',182,162+bob);
-    g.fillStyle='#fff199';g.fillText('Pool Dash',180,160+bob);
-    text('Drag to steer',148,7,L0.cream[0]);
-    text('Snorkel: under most',170,6,L0.rose[0]);
-    text(titleLv===5?'Dodge stingrays!':titleLv===6?'Dodge cannonballs!':'Dodge toy lobsters!',186,6,L0.gold[0]);
-    const r0=records[titleLv];
-    if(r0)text('Best '+r0.score+' pts  R'+r0.rings,204,6,L0.sage[0]);
+    swimmer(90+Math.sin(t*1.1)*36,300+Math.cos(t*1.6)*3,'#e8453c',false,false,false,{expr:'happy'});
+    const bob=Math.sin(t*2.4)*2.5;
+    R(14,104,152,88,'rgba(31,50,64,.80)');R(14,104,152,1,'#88c2bd');R(14,191,152,1,'#88c2bd');
+    setFont('30px "Press Start 2P",monospace','center');
+    g.fillStyle='#1f3240';g.fillText('Pool Dash',184,132*S+bob+4);
+    g.fillStyle='#d93848';g.fillText('Pool Dash',182,132*S+bob+2);
+    g.fillStyle='#fff199';g.fillText('Pool Dash',180,132*S+bob);
+    text('Collect rings · Stay clean',147,5.2,L0.cream[0]);
+    text(titleLv===5?'Dodge stingrays!':titleLv===6?'Dodge cannonballs!':'Snorkel: dive under floaties',161,4.8,L0.rose[0]);
+    const r0=records[titleLv],m0=MEDAL_THRESHOLDS[titleLv];
+    if(r0){
+      const med=r0.medal||calcMedal(titleLv,r0.score);
+      drawMedal(24,175,med,false);
+      setFont('9px "Press Start 2P",monospace','center');
+      const bt=medalName(med)+' '+r0.score+' · R'+r0.rings+'/'+LEVEL_RINGS[titleLv];
+      g.fillStyle='#12324a';g.fillText(bt,192,178*S+2);
+      g.fillStyle=medalCol(med);g.fillText(bt,190,178*S);
+    }else{
+      text('S '+m0.silver+' · G '+m0.gold+' · Max '+m0.max,178,4.6,L0.gold[0]);
+    }
+    // Level select tiles with medal + best score directly under EACH level!
+    R(14,197,152,48,'rgba(31,50,64,.72)');R(14,197,152,1,'rgba(136,194,189,.55)');R(14,244,152,1,'rgba(136,194,189,.55)');
     for(let i=0;i<LV.length;i++){
-      const bx=21+i*20,by=226,sel=titleLv===i;
-      R(bx,by,18,16,sel?'rgba(255,225,77,.92)':'rgba(31,50,64,.82)');
-      R(bx,by,18,1,sel?'#fff':'#88c2bd');R(bx,by+15,18,1,sel?'#e69532':'#526573');
+      const bx=21+i*20,by=202,sel=titleLv===i,ri=records[i];
+      R(bx,by,18,15,sel?'rgba(255,225,77,.95)':'rgba(31,50,64,.9)');
+      R(bx,by,18,1,sel?'#fff':'#88c2bd');R(bx,by+14,18,1,sel?'#e69532':'#526573');
       setFont('11px "Press Start 2P",monospace','center');
       g.fillStyle=sel?'#1f3240':L0.cream[0];
-      g.fillText(String(i+1),(bx+9)*S,(by+12)*S);
+      g.fillText(String(i+1),(bx+9)*S,(by+11)*S);
+      drawMedal(bx+9,224,ri?(ri.medal||calcMedal(i,ri.score)):0,false);
+      setFont('6px "Press Start 2P",monospace','center');
+      const sLbl=ri?String(ri.score):'---';
+      g.fillStyle='#0a2132';g.fillText(sLbl,(bx+9)*S+1,237*S+1);
+      g.fillStyle=ri?(sel?'#ffe14d':'#c8f8ff'):'#5c7382';
+      g.fillText(sLbl,(bx+9)*S,237*S);
     }
-    text((titleLv+1)+': '+LV[titleLv].n,253,5.5,L0.cream[0]);
-    text('Tap to start',269,7.5,Math.sin(t*5)>-.2?L0.gold[0]:L0.cream[0]);
+    text((titleLv+1)+': '+LV[titleLv].n+' ('+LEVEL_RINGS[titleLv]+' rings)',255,5,L0.cream[0]);
+    text('S '+m0.silver+' · G '+m0.gold+' · Max '+m0.max,267,4.5,'#88c2bd');
+    text('Tap to start',281,7,Math.sin(t*5)>-.2?L0.gold[0]:L0.cream[0]);
   }
   if(state==='won'){
     if(lv===6){
@@ -4184,28 +4454,7 @@ function draw(){
         pxR(cx,cy,2,2,[L0.gold[0],L0.red[1],L0.cream[0],'#4ecdc4',L0.rose[0]][i%5]);
       }
     }
-    const rec=records[lv],[t1,t2,t3]=tierThresholds(ringsTotal);
-    R(8,54,164,208,'rgba(18,50,74,.92)');R(8,54,164,1,'#7fe3dc');R(8,261,164,1,'#7fe3dc');
-    text(LV[lv].n,72,6,'#c8f8ff');
-    text(WIN[lv],92,9,'#ffe14d');
-    text(runScore.total+' PTS',115,9,runRec.score?'#7dff9b':'#fff');
-    if(rec)text(runRec.score?'NEW BEST!':'Best '+rec.score+' pts',129,5.5,runRec.score?'#7dff9b':'#c8f8ff');
-    R(18,137,144,1,'rgba(127,227,220,.45)');
-    const row=(lbl,val,y,lc,vc)=>{
-      setFont('11px "Press Start 2P",monospace','left');
-      g.fillStyle='#0a2132';g.fillText(lbl,36,y*S+2);g.fillStyle=lc;g.fillText(lbl,34,y*S);
-      setFont('11px "Press Start 2P",monospace','right');
-      g.fillStyle='#0a2132';g.fillText(val,328,y*S+2);g.fillStyle=vc;g.fillText(val,326,y*S);
-    };
-    row('Rings '+rings+'/'+ringsTotal,'+'+runScore.ringPts,153,runRec.rings?'#7dff9b':'#fff',runScore.ringPts?'#ffe14d':'#8fa9b5');
-    row('Full HP '+p.hp+'/'+maxHp,'+'+runScore.hpPts,168,runScore.hpPts?'#fff':'#8fa9b5',runScore.hpPts?'#7dff9b':'#8fa9b5');
-    row('No Power-Ups','+'+runScore.puPts,183,runScore.puPts?'#fff':'#8fa9b5',runScore.puPts?'#7dff9b':'#8fa9b5');
-    R(18,192,144,1,'rgba(127,227,220,.45)');
-    if(rec)text('Best R'+rec.rings+(runRec.rings?' NEW!':'')+' ('+t1+'/'+t2+'/'+t3+')',205,5,runRec.rings?'#7dff9b':'#c8f8ff');
-    const tierMsg=unlockedTier===3?'Next: Choose any perk!':unlockedTier===2?'Next: Whistle or Goggles':unlockedTier===1?'Next: Whistle perk':'Need '+t1+' rings for perk';
-    const tierMsgCol=unlockedTier===3?'#a8e070':unlockedTier===2?'#ffb0c6':unlockedTier===1?'#fff199':'#ff9ec4';
-    text(tierMsg,223,5.5,tierMsgCol);
-    text(lv<LV.length-1?'Tap: next pool':'Tap: Lap '+(lapNum+1)+'!',246,6.5,'#ffe14d');
+    drawVictoryCard(50,218);
   }
   if(state==='pick'){
     drawMuteBtn();
@@ -4243,16 +4492,24 @@ function draw(){
     text('Paused',150,12,'#ffe14d');text('Tap to resume',175);
   }
   if(state==='lost'){
+    const pct=Math.max(0,Math.min(100,Math.round(dist/LEN*100)));
+    const drawDefeatCard=(cy)=>{
+      R(14,cy,152,102,'rgba(18,50,74,.93)');R(14,cy,152,1,'#ff6b57');R(14,cy+101,152,1,'#ff6b57');
+      text(lv===5?'CHOMP!':'WIPEOUT!',cy+18,9.5,'#ff8c7a');
+      text('Hit by: '+(lastHitBy||'HAZARD'),cy+36,5.2,L0.cream[0]);
+      if(lastHitHint)text(lastHitHint,cy+49,4.6,'#88c2bd');
+      // Distance progress bar with wipeout marker
+      const bx=30,bw=120,by=cy+60;
+      R(bx,by,bw,7,'#0a2132');R(bx+1,by+1,Math.max(2,(bw-2)*pct/100),5,'#ff8c7a');
+      R(bx+Math.max(1,Math.min(bw-3,(bw-2)*pct/100)),by-1,2,9,'#ffe14d');
+      text(pct+'% '+(lv===5?'to shore':'across')+' · R'+rings+'/'+ringsTotal,cy+78,4.8,'#ffe14d');
+      text('Tap to retry',cy+93,5.8,Math.sin(t*5)>-.2?'#ffe14d':'#fff');
+    };
     if(lv===5){
-      if(chomped){
-        R(22,82,136,78,'rgba(18,50,74,.9)');R(22,82,136,1,'#ff6b57');R(22,159,136,1,'#ff6b57');
-        text('CHOMP!',103,11,'#ff8c7a');
-        text('The shark got you!',122,5.5,L0.cream[0]);
-        text(Math.round(dist/LEN*100)+'% to shore',137,5.5,'#ffe14d');
-        text('Tap to retry',152,6,Math.sin(t*5)>-.2?'#ffe14d':'#fff');
-      }
+      if(chomped)drawDefeatCard(78);
     }else{
-      guard(250,'Out of the pool!');text(Math.round(dist/LEN*100)+'% across',155);text('Tap to retry',190);
+      drawDefeatCard(84);
+      guard(258,'Out of the pool!');
     }
   }
 }
@@ -4287,15 +4544,23 @@ c.addEventListener('pointerdown',e=>{
   if(state==='title'){
     audio();
     for(let i=0;i<LV.length;i++){
-      const bx=21+i*20,by=226;
-      if(px>=bx&&px<=bx+18&&py>=by&&py<=by+18){titleLv=i;dirty=true;beep(520+i*70,.06,'square',660+i*70);return}
+      const bx=21+i*20;
+      if(px>=bx&&px<=bx+19&&py>=198&&py<=244){titleLv=i;dirty=true;beep(520+i*70,.06,'square',660+i*70);return}
     }
     start(titleLv,true);return;
   }
-  if(state!=='play'){audio();if(t-ended>.8){if(state==='won'&&lv===LV.length-1)lapNum++;start(state==='won'?(lv+1)%LV.length:lv)}return}
+  if(state==='won'){
+    audio();
+    if(winT<1.42&&t-ended>.2){winT=2.0;winSfxStep=4;dirty=true;return}
+    if(t-ended>.45){if(lv===LV.length-1)lapNum++;start((lv+1)%LV.length)}
+    return;
+  }
+  if(state!=='play'){audio();if(t-ended>.8)start(lv);return}
   if(px>=120&&px<=143&&py<32){mute=!mute;return}
   if(px>=144&&py<32){pause();return}
-  if(hasWhistle&&px>=WH_BTN.x-4&&px<=WH_BTN.x+WH_BTN.w+4&&py>=WH_BTN.y-4&&py<=WH_BTN.y+WH_BTN.h+4){blowWhistle();return}
+  if((hasWhistle||hasGoggles)&&px>=WH_BTN.x-4&&px<=WH_BTN.x+WH_BTN.w+4&&py>=WH_BTN.y-4&&py<=WH_BTN.y+WH_BTN.h+4){
+    if(hasWhistle)blowWhistle();else useGoggles();return;
+  }
   drag={x:e.clientX,y:e.clientY,dx:0,dy:0};c.setPointerCapture(e.pointerId);
 });
 c.addEventListener('pointermove',e=>{
@@ -4322,8 +4587,17 @@ addEventListener('keydown',e=>{
     return;
   }
   if(state==='title'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){audio();titleLv=(titleLv+(e.key==='ArrowRight'?1:LV.length-1))%LV.length;dirty=true;beep(520+titleLv*70,.06,'square',660+titleLv*70);return}
-  if(state==='play'&&(e.key===' '||e.key==='w'||e.key==='W')){blowWhistle();return}
-  if((e.key===' '||e.key==='Enter')&&state!=='play'&&state!=='intro'){audio();if(state==='title')start(titleLv,true);else if(t-ended>.8){if(state==='won'&&lv===LV.length-1)lapNum++;start(state==='won'?(lv+1)%LV.length:lv)}}
+  if(state==='play'){
+    if(e.key==='w'||e.key==='W'){blowWhistle();return}
+    if(e.key==='g'||e.key==='G'){useGoggles();return}
+    if(e.key===' '){if(hasWhistle)blowWhistle();else if(hasGoggles)useGoggles();return}
+  }
+  if((e.key===' '||e.key==='Enter')&&state!=='play'&&state!=='intro'){
+    audio();
+    if(state==='title')start(titleLv,true);
+    else if(state==='won'){if(winT<1.42&&t-ended>.2){winT=2.0;winSfxStep=4;dirty=true;return}if(t-ended>.45){if(lv===LV.length-1)lapNum++;start((lv+1)%LV.length)}}
+    else if(t-ended>.8)start(lv);
+  }
 });
 addEventListener('keyup',e=>keys[e.key]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
