@@ -34,7 +34,7 @@ function beep(f,d=.1,type='square',to=f){if(!ac||mute)return;const o=ac.createOs
 function splash(x,y,n){while(n--)fx.push({x,y,vx:Math.random()*60-30,vy:Math.random()*60-30,life:.5,max:.5})}
 function ripple(x,y,maxR=14,dur=.7){if(ripples.length<28)ripples.push({x,y,maxR,t:0,dur})}
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
-let rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1,titleLv=0,sharkT=0,sharkRipT=0,sharkX=90,sharkY=294;
+let rings=0,ringsTotal=12,ringRows=new Set(),rowIdx=0,usedPowerup=false,popups=[],scoreFlash=0,unlockedTier=0,prevRings=0,prevTotal=0,activePerk=null,hasWhistle=false,maxHp=3,pickIdx=0,pickOpenedAt=0,freeze=0,shake=0,hitstop=0,hitFx=null,pendingLoss=false,nextWh=0,nextSl=0,nextLad=0,lastDiveSec=0,wasTired=false,waves=[],nextWave=0,waveWarn=0,waveWarnFor=0,lastGapSlot=-1,titleLv=0,sharkT=0,sharkRipT=0,sharkX=90,sharkY=294,lossT=0,chompX=90,chompY=250,chomped=false;
 const LEVEL_RINGS=[12,18,27,30,32,36];
 const WH_BTN={x:138,y:276,w:34,h:34};
 const PERKS=[
@@ -107,7 +107,7 @@ let state='title',p,obs=[],items=[],dist=0,nextRow,nextGog,drag=null,t=0,dirty=t
 function fit(){const s=Math.min(innerWidth/VW,document.body.clientHeight/VH);c.style.width=VW*s+'px';c.style.height=VH*s+'px';dirty=true}
 addEventListener('resize',fit);fit();
 
-function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];waves=[];waveWarn=0;waveWarnFor=0;dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=300;gogs=0;fx=[];ripples=[];p.deep=false;sharkT=0;sharkRipT=0;sharkX=90;sharkY=294;state='play'}
+function reset(){p={x:90,y:250,hp:3,hurt:0,dive:0,kick:1,kickShow:0,kicking:false,kickPhase:0,tired:false};obs=[];items=[];waves=[];waveWarn=0;waveWarnFor=0;dist=0;usedPowerup=false;popups=[];scoreFlash=0;hitstop=0;hitFx=null;pendingLoss=false;nextRow=100;nextGog=300;gogs=0;fx=[];ripples=[];p.deep=false;sharkT=0;sharkRipT=0;sharkX=90;sharkY=294;lossT=0;chompX=90;chompY=250;chomped=false;state='play'}
 
 const SK_SET=[['#f2b58a','#c98663'],['#d99268','#ab6a44'],['#9c603e','#734124'],['#f7d0b6','#d4a082']];
 const HAIR_SET=['#4a2a18','#6b3a1f','#231712','#c98a3b','#8a3b2a'];
@@ -311,7 +311,14 @@ function update(dt){
   if(state==='paused')return;
   if(state==='play'&&hitstop>0){
     hitstop=Math.max(0,hitstop-dt);
-    if(hitstop<=0){hitFx=null;if(pendingLoss){pendingLoss=false;state='lost';beep(300,.6,'triangle',70)}}
+    if(hitstop<=0){
+      hitFx=null;
+      if(pendingLoss){
+        pendingLoss=false;state='lost';
+        if(lv===5){lossT=0;chompX=p.x;chompY=p.y;chomped=false;beep(140,.25,'sawtooth',70)}
+        else beep(300,.6,'triangle',70);
+      }
+    }
     return;
   }
   t+=dt;shake=Math.max(0,shake-dt);scoreFlash=Math.max(0,scoreFlash-dt);
@@ -328,6 +335,28 @@ function update(dt){
       sharkRipT=0;
       const sx=90+Math.sin(sharkT*.85)*56,sy=100+Math.sin(sharkT*1.7)*5;
       ripple(sx,sy,10,.6);
+    }
+    return;
+  }
+  if(state==='lost'&&lv===5){
+    lossT+=dt;sharkT+=dt;sharkRipT+=dt;
+    if(lossT<.26){
+      const q=lossT/.26;
+      sharkX+=(chompX-sharkX)*Math.min(1,dt*14);
+      sharkY+=(chompY-sharkY)*Math.min(1,dt*(10+q*12));
+    }else{
+      if(!chomped){
+        chomped=true;shake=.32;
+        splash(chompX,chompY,30);ripple(chompX,chompY,24,.85);
+        beep(110,.16,'sawtooth',42);
+        setTimeout(()=>{if(state==='lost'&&lv===5)beep(85,.22,'triangle',38)},110);
+      }
+      if(sharkRipT>.22){
+        sharkRipT=0;
+        const ox=chompX+Math.cos(lossT*2.6)*18,oy=chompY+Math.sin(lossT*2.6)*11;
+        ripple(ox,oy,10,.55);
+      }
+      if(Math.random()<dt*16)fx.push({x:chompX+(Math.random()*16-8),y:chompY+(Math.random()*10-5),vx:Math.random()*28-14,vy:-10-Math.random()*18,life:.45,max:.45});
     }
     return;
   }
@@ -1973,6 +2002,8 @@ const WPAL=[
 ];
 const WCOLS=96,WROWS=214,waterCv=document.createElement('canvas');waterCv.width=WCOLS;waterCv.height=WROWS;
 const waterCtx=waterCv.getContext('2d'),waterImg=waterCtx.createImageData(WCOLS,WROWS),water32=new Uint32Array(waterImg.data.buffer);
+const BCOLS=120,beachCv=document.createElement('canvas');beachCv.width=BCOLS;beachCv.height=WROWS;
+const beachCtx=beachCv.getContext('2d'),beachImg=beachCtx.createImageData(BCOLS,WROWS),beach32=new Uint32Array(beachImg.data.buffer);
 const wx0=new Float32Array(WCOLS),wx1=new Float32Array(WCOLS),wxBase=new Float32Array(WCOLS),isLaneCol=new Uint8Array(WCOLS);
 for(let cx=0;cx<WCOLS;cx++){const x=18+cx*1.5;wx0[cx]=x*.11;wxBase[cx]=x*.09}
 for(const lx of [36,72,108,144]){const ci=Math.round((lx-18)/1.5);isLaneCol[ci]=1;if(ci>0)isLaneCol[ci-1]=1}
@@ -2031,36 +2062,60 @@ function water(startY=0){
   const r0=Math.max(0,Math.floor(sy/1.5));
   if(r0<WROWS){
     const wBase=pal.base,wHi=pal.hi,wMid=pal.mid,wDark=pal.dark,wLane=pal.lane;
+    const foamCol=pack(0xe6,0xf7,0xf7);
     for(let ry=r0;ry<WROWS;ry++){
-      const y=ry*1.5,w=y-off,sw=SIN_LUT[((w*.07+t)*SIN_K|0)&1023]*2,w13=w*.13,rowOff=ry*WCOLS;
+      const y=ry*1.5,w=y-off,rowOff=ry*WCOLS;
+      if(isBeach){
+        // Rolling horizontal ocean swells, organic wavelets & frothy whitecaps edge-to-edge
+        const q=beachDepthAt(y),bp=beachPal(q),bRow=ry*BCOLS;
+        const swellA=Math.sin(w*.085+t*.85),swellB=Math.sin(w*.042-t*.5);
+        for(let cx=0;cx<BCOLS;cx++){
+          const ph1=SIN_LUT[((cx*.11+w*.022)*SIN_K|0)&1023]*1.35;
+          const swell=SIN_LUT[((w*.085+t*.85+ph1)*SIN_K|0)&1023]+SIN_LUT[((w*.042-t*.5+cx*.045)*SIN_K|0)&1023]*.6;
+          const chop=SIN_LUT[((cx*.3+w*.24+t*1.4)*SIN_K|0)&1023]*.36+SIN_LUT[((cx*.52-w*.15+t*1.05)*SIN_K|0)&1023]*.24;
+          const val=swell+chop+(swellA+swellB)*.08;
+          let col=val>1.48&&q>.18?foamCol:val>1.08?bp.hi:val>.54?bp.mid:val<-.64?bp.dark:bp.base;
+          beach32[bRow+cx]=col;
+        }
+        continue;
+      }
+      const sw=SIN_LUT[((w*.07+t)*SIN_K|0)&1023]*2,w13=w*.13;
       const inT=hasLanes&&wallY>-20&&y>wallY+18&&y<=wallY+22;
-      let rb=wBase,rh=wHi,rm=wMid,rd=wDark;
-      if(isBeach){const bp=beachPal(beachDepthAt(y));rb=bp.base;rh=bp.hi;rm=bp.mid;rd=bp.dark}
       let c0=0,c1=WCOLS;
       if(isRiver){const c=mid(dist+250-y);c0=Math.max(0,((c-62)/1.5)|0);c1=Math.min(WCOLS,(((c+26)/1.5)|0)+2)}
       for(let cx=c0;cx<c1;cx++){
         const v=SIN_LUT[((wx0[cx]+sw)*SIN_K|0)&1023]+SIN_LUT[((w13+wx1[cx])*SIN_K|0)&1023];
-        let col=v<0.15&&v>-0.15?rh:v<0.34&&v>-0.34?rm:v<-1.3?rd:rb;
-        if(hasLanes&&(col===rb||col===rd)){
+        let col=v<0.15&&v>-0.15?wHi:v<0.34&&v>-0.34?wMid:v<-1.3?wDark:wBase;
+        if(hasLanes&&(col===wBase||col===wDark)){
           if(isLaneCol[cx]&&(y>wallY+20||wallY<=-20))col=wLane;
           else if(inT&&cx>=6&&cx<=90){const m=(cx-12)%24;if(m>=-4&&m<=4||m>=20)col=wLane}
         }
         water32[rowOff+cx]=col;
       }
     }
-    waterCtx.putImageData(waterImg,0,0,0,r0,WCOLS,WROWS-r0);
     if(isBeach){
-      // Smoothly tint the outer water edges to match each depth band
-      for(let sy2=sy;sy2<VH;sy2+=16){
-        const bp=beachPal(beachDepthAt(sy2+8));
-        pxR(0,sy2,18,16,bp.hex);pxR(162,sy2,18,16,bp.hex);
+      beachCtx.putImageData(beachImg,0,0,0,r0,BCOLS,WROWS-r0);
+      g.imageSmoothingEnabled=false;
+      g.drawImage(beachCv,0,r0,BCOLS,WROWS-r0,0,r0*3,360,(WROWS-r0)*3);
+      // Horizontal rolling ocean crest ribbons extending edge-to-edge
+      for(let i=0;i<6;i++){
+        const by=((i*58+t*20+dist*.35)%356)-18;
+        if(by<sy-4||by>VH)continue;
+        const bp=beachPal(beachDepthAt(by));
+        g.globalAlpha=.24;
+        for(let x=0;x<VW;x+=12){
+          const wy=Math.round(by+Math.sin(x*.06+i*1.7+t*1.6)*2.2);
+          pxR(x,wy,9,1,bp.hiHex);
+          if(((x/12+i)&3)===1){g.globalAlpha=.42;pxR(x+2,wy-1,4,1,L0.foam);g.globalAlpha=.24}
+        }
+        g.globalAlpha=1;
       }
-      g.globalAlpha=.14;pxR(0,sy,16,VH-sy,'#092536');pxR(164,sy,16,VH-sy,'#092536');g.globalAlpha=1;
     }else{
+      waterCtx.putImageData(waterImg,0,0,0,r0,WCOLS,WROWS-r0);
       hiR(0,sy*2,36,640-sy*2,pal.hex);hiR(324,sy*2,36,640-sy*2,pal.hex);
+      g.imageSmoothingEnabled=false;
+      g.drawImage(waterCv,0,r0,WCOLS,WROWS-r0,36,r0*3,288,(WROWS-r0)*3);
     }
-    g.imageSmoothingEnabled=false;
-    g.drawImage(waterCv,0,r0,WCOLS,WROWS-r0,36,r0*3,288,(WROWS-r0)*3);
   }
   if(!isRiver&&!isBeach){
     hiR(36,sy*2,4,640-sy*2,'rgba(4,28,44,.26)');
@@ -2077,17 +2132,6 @@ function water(startY=0){
       g.globalAlpha=.16;
       pxR(20,Math.round(by),140,2,'#b8f0f7');
       pxR(22,Math.round(by)+4,136,2,'#21627a');
-      g.globalAlpha=1;
-    }
-  }
-  if(isBeach){
-    // Soft coastal swell glints across the open water (quieter in deep blue)
-    for(let i=0;i<4;i++){
-      const by=((i*84+t*18+dist*.18)%340)-14;
-      if(by<sy-4||by>VH)continue;
-      const bp=beachPal(beachDepthAt(by));
-      g.globalAlpha=.16;
-      pxR(24,Math.round(by),132,1,bp.hiHex);
       g.globalAlpha=1;
     }
   }
@@ -3249,8 +3293,26 @@ function draw(){
     if(wall>-20){goal(wall);if(lv!==5){R(10,wall-14,160,14,useL0()?'#ccc1a8':'#e9d9b4');for(let x=10;x<170;x+=10)R(x,wall,10,5,(x/10&1)?(useL0()?L0.ink:'#12324a'):(useL0()?L0.cream[0]:'#fff'));if(lv<3){R(18,wall+5,144,3,'rgba(4,28,44,.26)');R(18,wall+8,144,2,'rgba(4,28,44,.12)')}}}
     for(const o of obs)if(o.toy)drawLobster(o,p.dive>0);
     drawRipples();
-    if(lv===5&&state!=='intro')drawChasingShark(sharkX,sharkY);
-    else if(lv===5&&state==='intro'&&dist<260)drawChasingShark(90,294);
+    if(lv===5&&state!=='intro'){
+      if(state==='lost'&&chomped){
+        // Shark circles the foaming swirl where it caught the player + bobbing red swim cap!
+        const ox=chompX+Math.cos(lossT*2.6)*18,oy=chompY+Math.sin(lossT*2.6)*11;
+        drawPatrolShark(ox,oy,Math.sin(lossT*2.6)>=0?-1:1);
+        const sw=Math.round(Math.sin(lossT*10)*2);
+        g.globalAlpha=.85;
+        pxR(chompX-9,chompY-3,18,6,L0.foam);
+        pxR(chompX-6+sw,chompY-6,12,12,L0.foamMid);
+        pxR(chompX-4,chompY-4,8,8,L0.foam);
+        g.globalAlpha=1;
+        // Player's red swim cap floating behind in the surf!
+        const capX=Math.round(chompX+11),capY=Math.round(chompY-10+Math.sin(lossT*3.5)*1.5);
+        pxR(capX-3,capY,6,3,L0.red[1]);pxR(capX-2,capY-1,4,2,L0.red[0]);
+        pxR(capX-2,capY+2,4,1,L0.ink);pxDot(capX-1,capY+2,'#86bdba');
+        pxR(capX-4,capY+3,8,1,L0.foam);
+      }else{
+        drawChasingShark(sharkX,sharkY);
+      }
+    }else if(lv===5&&state==='intro'&&dist<260)drawChasingShark(90,294);
     drawWaves();
     for(const i of items){
       if(useL0()){
@@ -3284,7 +3346,7 @@ function draw(){
     const under=p.dive>0;
     const pExpr=p.hurt>.9?'shock':under?'puff':p.tired?'tired':state==='won'?'happy':'focus';
     const pEmote=p.tired?'s':p.hurt>1.0?'!':null;
-    const show=!(state==='intro'&&dist>150)&&(hitstop>0||!(p.hurt&&(t*10&1)));
+    const show=!(state==='intro'&&dist>150)&&!(lv===5&&state==='lost'&&chomped)&&(hitstop>0||!(p.hurt&&(t*10&1)));
     if(under&&show){
       const frac=Math.max(0,Math.min(1,p.dive/dur())),warn=p.dive<=1.8&&(t*10&1);
       const px=(p.x*S)|0,py=(p.y*S)|0;
@@ -3497,7 +3559,19 @@ function draw(){
     drawMuteBtn();
     text('Paused',150,12,'#ffe14d');text('Tap to resume',175);
   }
-  if(state==='lost'){guard(250,lv===5?'Shark got close!':'Out of the pool!');text(Math.round(dist/LEN*100)+'% across',155);text('Tap to retry',190)}
+  if(state==='lost'){
+    if(lv===5){
+      if(chomped){
+        R(22,82,136,78,'rgba(18,50,74,.9)');R(22,82,136,1,'#ff6b57');R(22,159,136,1,'#ff6b57');
+        text('CHOMP!',103,11,'#ff8c7a');
+        text('The shark got you!',122,5.5,L0.cream[0]);
+        text(Math.round(dist/LEN*100)+'% to shore',137,5.5,'#ffe14d');
+        text('Tap to retry',152,6,Math.sin(t*5)>-.2?'#ffe14d':'#fff');
+      }
+    }else{
+      guard(250,'Out of the pool!');text(Math.round(dist/LEN*100)+'% across',155);text('Tap to retry',190);
+    }
+  }
 }
 function drawMuteBtn(){
   R(124,6,18,18,'#12324a');R(125,7,16,16,'rgba(255,255,255,.12)');
