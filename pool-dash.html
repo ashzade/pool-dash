@@ -4166,6 +4166,12 @@ function nightSpotSprite(r){
   return cv;
 }
 const onScreen=o=>o.y>-30&&o.y<VH+30;
+function drawFps(){
+  if(!fpsShow)return;
+  setFont('8px "Press Start 2P",monospace','left');
+  g.fillStyle='#12324a';g.fillText('FPS '+(fpsNow||'--'),9*S+2,316*S);
+  g.fillStyle='#7fe3dc';g.fillText('FPS '+(fpsNow||'--'),9*S,316*S);
+}
 function draw(){
   const didShake=shake>0&&state!=='paused';
   if(didShake){g.save();g.translate((Math.random()*12-6)|0,(Math.random()*12-6)|0)}
@@ -4180,6 +4186,7 @@ function draw(){
     const dir=Math.cos(sharkT*.85)>=0?1:-1;
     drawPatrolShark(sx,sy,dir);
     drawVictoryCard(116,194);
+    drawFps();
     if(didShake){g.restore();curFont='';curAlign=''}
     return;
   }
@@ -4421,6 +4428,7 @@ function draw(){
     }
     if(under&&(p.dive>1.8||(t*8&1)))text('GOGGLES '+Math.ceil(p.dive)+'s',56,7,l0?L0.rose[0]:'#ff9ec4');
   }
+  drawFps();
   if(didShake){g.restore();curFont='';curAlign=''}
   if(state==='title'){
     // Gentle decorative pixel floaty drifting beside swimmer on title screen!
@@ -4609,6 +4617,7 @@ for(const n of ['pointerup','pointercancel'])c.addEventListener(n,()=>drag=null)
 addEventListener('keydown',e=>{
   keys[e.key]=true;
   if(e.key==='p'||e.key==='Escape'){if(state==='paused')state='play';else pause();return}
+  if(e.key==='f'||e.key==='F'){fpsShow=!fpsShow;dirty=true;return}
   if(state==='paused')return;
   if(e.key.startsWith('Arrow')||e.key===' ')e.preventDefault();
   if(state==='intro'&&(e.key===' '||e.key==='Enter')){it=9;return}
@@ -4637,8 +4646,13 @@ addEventListener('keyup',e=>keys[e.key]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
 let last=0;
+let fpsFrames=0,fpsAccum=0,fpsWorst=0,fpsNow=0;
+let fpsShow=new URLSearchParams(location.search).get('fps')!=='0';
 function loop(now){
   if(!last)last=now;
+  const dtMs=now-last;
+  if(dtMs>250){fpsFrames=0;fpsAccum=0;fpsWorst=0}else{fpsFrames++;fpsAccum+=dtMs;fpsWorst=Math.max(fpsWorst,dtMs)}
+  if(fpsAccum>=1000){fpsNow=Math.round(fpsFrames*1000/fpsAccum);if(fpsShow)console.log('[fps]',fpsNow,'state='+state,'lv='+lv,'worstMs='+fpsWorst.toFixed(1));fpsFrames=0;fpsAccum=0;fpsWorst=0}
   update(Math.min(.05,(now-last)/1000));last=now;
   if(state!==was){was=state;ended=t;dirty=true}
   if(state!=='paused'||dirty){draw();dirty=false}
